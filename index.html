@@ -1,0 +1,1381 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>四级高频1000词 · 背诵助手</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  :root {
+    --bg: #f4f1ea;       /* 暖米色护眼底 */
+    --panel: #fbf9f4;
+    --card: #ffffff;
+    --ink: #33312c;
+    --sub: #9b958a;
+    --accent: #b5482f;   /* 砖红 */
+    --accent-soft: #f6e7e2;
+    --blue: #3a7ca5;
+    --ok: #4a9d5b;
+    --ok-soft: #e6f2e8;
+    --warn: #d68a3a;
+    --warn-soft: #f8eddc;
+    --line: #e7e2d8;
+  }
+  html, body { height: 100%; }
+  body {
+    font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    line-height: 1.5;
+    display: flex;
+    overflow: hidden;
+  }
+
+  /* ===== 侧边栏 ===== */
+  .sidebar {
+    width: 230px;
+    flex-shrink: 0;
+    background: var(--panel);
+    border-right: 1px solid var(--line);
+    height: 100vh;
+    overflow-y: auto;
+    padding: 16px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .brand { font-size: 17px; font-weight: 700; color: var(--accent); }
+  .brand small { display:block; font-size:11px; color:var(--sub); font-weight:400; margin-top:2px; }
+
+  .mode-switch { display: flex; background: #ece7dd; border-radius: 9px; padding: 3px; }
+  .mode-switch button {
+    flex: 1; border: none; background: transparent; padding: 8px 0;
+    font-size: 13px; font-family: inherit; border-radius: 7px; cursor: pointer; color: var(--sub); font-weight: 600;
+  }
+  .mode-switch button.on { background: #fff; color: var(--accent); box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+
+  .ctrl-group { display: flex; flex-direction: column; gap: 7px; }
+  .ctrl-group label.field { font-size: 11px; color: var(--sub); }
+  select {
+    width: 100%; font-family: inherit; font-size: 13px; padding: 7px 9px;
+    border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--ink); cursor: pointer;
+  }
+  .checks { display: flex; flex-direction: column; gap: 8px; }
+  .checks label { display: flex; align-items: center; gap: 7px; font-size: 13px; cursor: pointer; color: #5f5a50; }
+
+  .days-title { font-size: 11px; color: var(--sub); margin-bottom: 2px; display:flex; justify-content:space-between; align-items:center;}
+  .days-title button { font-size:11px; border:none; background:none; color:var(--blue); cursor:pointer; }
+  .day-list { display: flex; flex-direction: column; gap: 3px; }
+  .day-item {
+    display: flex; align-items: center; gap: 8px; padding: 6px 9px; border-radius: 7px;
+    font-size: 13px; cursor: pointer; border: none; background: transparent; width: 100%; text-align: left; color: var(--ink); font-family: inherit;
+  }
+  .day-item:hover { background: #efe9de; }
+  .day-item.on { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+  .day-item .dlabel { flex: 1; }
+  .day-item .dprog {
+    font-size: 11px; color: var(--sub); background: #ece7dd; padding: 1px 6px; border-radius: 8px; min-width: 38px; text-align:center;
+  }
+  .day-item.done .dprog { background: var(--ok-soft); color: var(--ok); }
+
+  /* ===== 主区 ===== */
+  .main { flex: 1; height: 100vh; overflow-y: auto; display: flex; flex-direction: column; }
+  .topbar {
+    position: sticky; top: 0; z-index: 10; background: rgba(244,241,234,.92);
+    backdrop-filter: blur(6px); border-bottom: 1px solid var(--line);
+    padding: 12px 20px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+  }
+  .topbar h2 { font-size: 16px; font-weight: 700; }
+  .topbar .meta { font-size: 12px; color: var(--sub); }
+  .prog-wrap { flex: 1; min-width: 140px; max-width: 320px; }
+  .bar { height: 7px; background: #e7e2d8; border-radius: 4px; overflow: hidden; }
+  .bar > i { display: block; height: 100%; background: var(--ok); width: 0; transition: width .3s; }
+  .prog-text { font-size: 11px; color: var(--sub); margin-top: 3px; }
+  .recite-tip { font-size:12px; color:var(--blue); background:#e8f0f5; padding:4px 10px; border-radius:14px; }
+
+  .grid {
+    padding: 16px 20px 60px;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(215px, 1fr));
+    gap: 9px;
+    align-content: start;
+  }
+
+  /* ===== 单词卡（紧凑） ===== */
+  .card {
+    background: var(--card); border: 1px solid var(--line); border-radius: 9px;
+    padding: 9px 11px 8px; position: relative; transition: border-color .12s, opacity .12s;
+    display: flex; flex-direction: column; min-height: 60px;
+  }
+  .card .row1 { display: flex; align-items: baseline; gap: 6px; }
+  .card .word { font-size: 16px; font-weight: 600; letter-spacing: .2px; word-break: break-word; }
+  .card .freq { font-size: 10px; color: var(--sub); margin-left: auto; white-space: nowrap; padding-top:2px; }
+  .card .freq.hi { color: var(--accent); font-weight: 700; }
+  .card .mean { font-size: 13px; color: #555; margin-top: 3px; line-height: 1.45; }
+  .card .pos { color: var(--blue); font-style: italic; margin-right: 3px; }
+
+  /* 标记态：左边一道色条 */
+  .card.know { opacity: .5; border-color: #cfe3d3; }
+  .card.know::before, .card.dunno::before {
+    content:""; position:absolute; left:0; top:0; bottom:0; width:3px; border-radius:9px 0 0 9px;
+  }
+  .card.know::before { background: var(--ok); }
+  .card.dunno::before { background: var(--warn); border-color: #ecd6b4; }
+  .card.dunno { border-color: #ecd6b4; }
+
+  /* 角落小标记按钮 */
+  .marks { display: flex; gap: 5px; margin-top: 7px; }
+  .mk {
+    flex: 1; font-size: 11px; padding: 4px 0; border-radius: 6px; cursor: pointer;
+    border: 1px solid var(--line); background: #faf8f3; color: var(--sub); font-family: inherit; transition: all .1s;
+  }
+  .mk.know:hover, .mk.know.on { background: var(--ok); color: #fff; border-color: var(--ok); }
+  .mk.dunno:hover, .mk.dunno.on { background: var(--warn); color: #fff; border-color: var(--warn); }
+
+  /* 背诵模式：默认藏释义，点卡翻开 */
+  .grid.recite .card { cursor: pointer; }
+  .grid.recite .card .mean { display: none; }
+  .grid.recite .card.flip .mean { display: block; animation: fade .2s; }
+  @keyframes fade { from {opacity:0;} to {opacity:1;} }
+  .grid.recite .card:not(.flip)::after {
+    content:"?"; position:absolute; right:10px; bottom:8px; font-size:13px; color:#d8d2c6; font-weight:700;
+  }
+
+  .empty { grid-column: 1/-1; text-align: center; color: var(--sub); padding: 50px 20px; }
+
+  /* ===== 移动端 ===== */
+  .menu-btn { display: none; }
+  @media (max-width: 760px) {
+    body { flex-direction: column; overflow: auto; }
+    .sidebar {
+      width: 100%; height: auto; border-right: none; border-bottom: 1px solid var(--line);
+      position: sticky; top: 0; z-index: 20; max-height: 100vh;
+    }
+    .sidebar.collapsed .collapsible { display: none; }
+    .menu-btn {
+      display: block; border: none; background: #ece7dd; color: var(--ink);
+      font-size: 13px; padding: 7px 12px; border-radius: 7px; cursor: pointer; font-family: inherit;
+    }
+    .day-list { flex-direction: row; flex-wrap: wrap; }
+    .day-item { width: auto; }
+    .main { height: auto; overflow: visible; }
+    .grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+  }
+</style>
+</head>
+<body>
+  <!-- 侧边栏 -->
+  <aside class="sidebar collapsed" id="sidebar">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <div class="brand">四级高频 1000 词<small id="globalStat">—</small></div>
+      <button class="menu-btn" id="menuBtn">菜单</button>
+    </div>
+
+    <div class="collapsible" style="display:flex;flex-direction:column;gap:14px;">
+      <div class="mode-switch" id="modeSwitch">
+        <button data-mode="memory" class="on">记忆</button>
+        <button data-mode="recite">背诵</button>
+      </div>
+
+      <div class="ctrl-group">
+        <label class="field">排序方式</label>
+        <select id="sortSel">
+          <option value="order">按课程顺序</option>
+          <option value="freq">考频高 → 低</option>
+          <option value="random">乱序</option>
+        </select>
+      </div>
+
+      <div class="checks">
+        <label><input type="checkbox" id="onlyDunno"> 只看「不熟」的词</label>
+        <label><input type="checkbox" id="hideMastered"> 隐藏已掌握的词</label>
+      </div>
+
+      <div>
+        <div class="days-title">
+          <span>学习范围</span>
+          <button id="resetDay">清除本范围标记</button>
+        </div>
+        <div class="day-list" id="dayList"></div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- 主区 -->
+  <main class="main">
+    <div class="topbar">
+      <h2 id="rangeTitle">全部</h2>
+      <span class="recite-tip" id="reciteTip" style="display:none;">背诵模式：点单词卡显示释义</span>
+      <div class="prog-wrap">
+        <div class="bar"><i id="barFill"></i></div>
+        <div class="prog-text" id="progText">—</div>
+      </div>
+    </div>
+    <div class="grid" id="grid"></div>
+  </main>
+
+<script>
+// 四级高频1000词 · 20天背诵计划
+// 字段：d=天数, n=序号, w=单词, f=考频, p=词性, m=释义
+const WORDS = [
+// ===== 第1天 1-50 =====
+{d:1,n:1,w:"evaluate",f:3,p:"v.",m:"评价，评估"},
+{d:1,n:2,w:"reform",f:15,p:"n./v.",m:"改革，改善"},
+{d:1,n:3,w:"divide",f:9,p:"v.",m:"分开，划分"},
+{d:1,n:4,w:"description",f:12,p:"n.",m:"描述，说明"},
+{d:1,n:5,w:"reasonable",f:14,p:"a.",m:"合理的"},
+{d:1,n:6,w:"aim",f:9,p:"n./v.",m:"目标，瞄准"},
+{d:1,n:7,w:"eventually",f:4,p:"ad.",m:"最后，终于"},
+{d:1,n:8,w:"foundation",f:15,p:"n.",m:"基础，地基"},
+{d:1,n:9,w:"inspire",f:9,p:"v.",m:"鼓舞，激励"},
+{d:1,n:10,w:"status",f:8,p:"n.",m:"状况，地位"},
+{d:1,n:11,w:"academy",f:18,p:"n.",m:"学院，专科院校"},
+{d:1,n:12,w:"core",f:18,p:"n.",m:"核心，要点"},
+{d:1,n:13,w:"diverse",f:18,p:"a.",m:"多种多样的"},
+{d:1,n:14,w:"equipment",f:18,p:"n.",m:"设备，器材"},
+{d:1,n:15,w:"implication",f:18,p:"n.",m:"含义，暗示"},
+{d:1,n:16,w:"consideration",f:18,p:"n.",m:"考虑，体贴"},
+{d:1,n:17,w:"campus",f:16,p:"n.",m:"校园"},
+{d:1,n:18,w:"climate",f:10,p:"n.",m:"气候"},
+{d:1,n:19,w:"conclude",f:18,p:"v.",m:"得出结论，结束"},
+{d:1,n:20,w:"belong",f:18,p:"v.",m:"属于，应归入"},
+{d:1,n:21,w:"cooperate",f:18,p:"v.",m:"合作，协作"},
+{d:1,n:22,w:"asset",f:18,p:"n.",m:"资产，财产"},
+{d:1,n:23,w:"operate",f:16,p:"v.",m:"经营，动手术"},
+{d:1,n:24,w:"observe",f:16,p:"v.",m:"观察，遵守"},
+{d:1,n:25,w:"error",f:26,p:"n.",m:"错误，过失"},
+{d:1,n:26,w:"experiment",f:37,p:"n./v.",m:"实验，做实验"},
+{d:1,n:27,w:"press",f:18,p:"v./n.",m:"压，按；新闻界"},
+{d:1,n:28,w:"neighbour",f:18,p:"n.",m:"邻居"},
+{d:1,n:29,w:"symptom",f:18,p:"n.",m:"征兆，症状"},
+{d:1,n:30,w:"insurance",f:18,p:"n.",m:"保险，保险费"},
+{d:1,n:31,w:"disorder",f:18,p:"n.",m:"混乱，失调"},
+{d:1,n:32,w:"portion",f:20,p:"n.",m:"部分，一份"},
+{d:1,n:33,w:"impose",f:20,p:"v.",m:"强加，征收"},
+{d:1,n:34,w:"release",f:18,p:"v./n.",m:"释放，发布"},
+{d:1,n:35,w:"approach",f:44,p:"n./v.",m:"接近，方法，途径"},
+{d:1,n:36,w:"participate",f:12,p:"v.",m:"参与，参加"},
+{d:1,n:37,w:"diabetes",f:12,p:"n.",m:"糖尿病"},
+{d:1,n:38,w:"self-esteem",f:12,p:"n.",m:"自尊"},
+{d:1,n:39,w:"program",f:18,p:"n.",m:"项目，计划，程序"},
+{d:1,n:40,w:"negotiate",f:12,p:"v.",m:"谈判，协商"},
+{d:1,n:41,w:"acknowledge",f:12,p:"v.",m:"承认，致谢"},
+{d:1,n:42,w:"available",f:12,p:"a.",m:"可获得的，可用的"},
+{d:1,n:43,w:"distribute",f:12,p:"v.",m:"分配，分发"},
+{d:1,n:44,w:"complex",f:12,p:"a.",m:"复杂的"},
+{d:1,n:45,w:"profit",f:12,p:"n./v.",m:"利润，获益"},
+{d:1,n:46,w:"survey",f:12,p:"n./v.",m:"调查，勘测"},
+{d:1,n:47,w:"resource",f:12,p:"n.",m:"资源"},
+{d:1,n:48,w:"benefit",f:12,p:"n./v.",m:"利益，好处，受益"},
+{d:1,n:49,w:"feature",f:12,p:"n.",m:"特征，特色"},
+{d:1,n:50,w:"adopt",f:12,p:"v.",m:"采用，收养"},
+// ===== 第2天 51-100 =====
+{d:2,n:51,w:"tobacco",f:35,p:"n.",m:"烟草，烟叶"},
+{d:2,n:52,w:"otherwise",f:18,p:"ad.",m:"否则，另外"},
+{d:2,n:53,w:"definition",f:14,p:"n.",m:"定义，清晰度"},
+{d:2,n:54,w:"spouse",f:13,p:"n.",m:"配偶"},
+{d:2,n:55,w:"curriculum",f:13,p:"n.",m:"课程"},
+{d:2,n:56,w:"institute",f:13,p:"n.",m:"学院，研究所"},
+{d:2,n:57,w:"atmosphere",f:15,p:"n.",m:"大气，气氛"},
+{d:2,n:58,w:"ingredient",f:30,p:"n.",m:"成分，配料，要素"},
+{d:2,n:59,w:"intellectual",f:18,p:"n./a.",m:"知识分子；智力的"},
+{d:2,n:60,w:"substance",f:18,p:"n.",m:"物质，实质"},
+{d:2,n:61,w:"illustrate",f:18,p:"v.",m:"说明，图解"},
+{d:2,n:62,w:"communicate",f:18,p:"v.",m:"交流，传播"},
+{d:2,n:63,w:"elaborate",f:18,p:"v./a.",m:"精心制作；详尽的"},
+{d:2,n:64,w:"light",f:18,p:"a./n.",m:"轻的；光，灯"},
+{d:2,n:65,w:"exhaust",f:33,p:"v./n.",m:"耗尽；排气"},
+{d:2,n:66,w:"revolution",f:18,p:"n.",m:"革命，旋转"},
+{d:2,n:67,w:"essay",f:18,p:"n.",m:"散文，随笔"},
+{d:2,n:68,w:"financial",f:18,p:"a.",m:"财政的，金融的"},
+{d:2,n:69,w:"exploit",f:6,p:"v.",m:"开发，剥削"},
+{d:2,n:70,w:"individual",f:18,p:"n./a.",m:"个人；个人的"},
+{d:2,n:71,w:"concern",f:60,p:"v./n.",m:"涉及；关心，担心"},
+{d:2,n:72,w:"excellent",f:18,p:"a.",m:"优秀的，杰出的"},
+{d:2,n:73,w:"roughly",f:18,p:"ad.",m:"大约，粗略地"},
+{d:2,n:74,w:"division",f:18,p:"n.",m:"分开，部门"},
+{d:2,n:75,w:"recession",f:18,p:"n.",m:"衰退，不景气"},
+{d:2,n:76,w:"literature",f:18,p:"n.",m:"文学，文献"},
+{d:2,n:77,w:"access",f:95,p:"n.",m:"接近，通道，访问"},
+{d:2,n:78,w:"lift",f:18,p:"v./n.",m:"举起；电梯"},
+{d:2,n:79,w:"estate",f:19,p:"n.",m:"房地产，财产"},
+{d:2,n:80,w:"boost",f:18,p:"v.",m:"推动，促进，提高"},
+{d:2,n:81,w:"intense",f:18,p:"a.",m:"强烈的，紧张的"},
+{d:2,n:82,w:"inflation",f:18,p:"n.",m:"通货膨胀"},
+{d:2,n:83,w:"compound",f:18,p:"n./v.",m:"化合物；合成"},
+{d:2,n:84,w:"distinct",f:18,p:"a.",m:"截然不同的，清楚的"},
+{d:2,n:85,w:"emphasis",f:18,p:"n.",m:"强调，重点"},
+{d:2,n:86,w:"version",f:18,p:"n.",m:"版本，说法"},
+{d:2,n:87,w:"trace",f:18,p:"n./v.",m:"痕迹；追踪"},
+{d:2,n:88,w:"category",f:18,p:"n.",m:"种类，类别"},
+{d:2,n:89,w:"convey",f:18,p:"v.",m:"传达，运送"},
+{d:2,n:90,w:"reluctant",f:18,p:"a.",m:"不情愿的"},
+{d:2,n:91,w:"barrier",f:18,p:"n.",m:"障碍，屏障"},
+{d:2,n:92,w:"transform",f:18,p:"v.",m:"转变，改造"},
+{d:2,n:93,w:"resident",f:18,p:"n.",m:"居民"},
+{d:2,n:94,w:"capacity",f:18,p:"n.",m:"容量，能力"},
+{d:2,n:95,w:"decline",f:18,p:"v./n.",m:"下降，衰退，谢绝"},
+{d:2,n:96,w:"contribute",f:18,p:"v.",m:"贡献，捐助，促成"},
+{d:2,n:97,w:"survive",f:18,p:"v.",m:"幸存，比……活得长"},
+{d:2,n:98,w:"deserve",f:18,p:"v.",m:"应得，值得"},
+{d:2,n:99,w:"perceive",f:18,p:"v.",m:"察觉，认为"},
+{d:2,n:100,w:"acquire",f:18,p:"v.",m:"获得，习得"},
+// ===== 第3天 101-150 =====
+{d:3,n:101,w:"regulation",f:79,p:"n.",m:"规章，管理"},
+{d:3,n:102,w:"reserve",f:23,p:"v./n.",m:"保留，预订；储备"},
+{d:3,n:103,w:"client",f:18,p:"n.",m:"客户，委托人"},
+{d:3,n:104,w:"budget",f:18,p:"n.",m:"预算"},
+{d:3,n:105,w:"outcome",f:18,p:"n.",m:"结果，成果"},
+{d:3,n:106,w:"ethical",f:18,p:"a.",m:"道德的，伦理的"},
+{d:3,n:107,w:"experience",f:77,p:"n./v.",m:"经验，经历，体验"},
+{d:3,n:108,w:"pose",f:60,p:"v./n.",m:"引起；姿势，造成"},
+{d:3,n:109,w:"realistic",f:18,p:"a.",m:"现实的，逼真的"},
+{d:3,n:110,w:"giraffe",f:18,p:"n.",m:"长颈鹿"},
+{d:3,n:111,w:"committee",f:18,p:"n.",m:"委员会"},
+{d:3,n:112,w:"sheet",f:14,p:"n.",m:"床单，薄片"},
+{d:3,n:113,w:"process",f:18,p:"n./v.",m:"过程；加工，处理"},
+{d:3,n:114,w:"contaminate",f:13,p:"v.",m:"污染"},
+{d:3,n:115,w:"implement",f:30,p:"v.",m:"实施；工具"},
+{d:3,n:116,w:"consumption",f:18,p:"n.",m:"消费，消耗"},
+{d:3,n:117,w:"character",f:41,p:"n.",m:"性格，特征，角色"},
+{d:3,n:118,w:"relieve",f:19,p:"v.",m:"减轻，缓解"},
+{d:3,n:119,w:"commercial",f:18,p:"a.",m:"商业的"},
+{d:3,n:120,w:"appeal",f:20,p:"v./n.",m:"呼吁，恳求，上诉"},
+{d:3,n:121,w:"appetite",f:20,p:"n.",m:"食欲，欲望"},
+{d:3,n:122,w:"previous",f:20,p:"a.",m:"先前的，以前的"},
+{d:3,n:123,w:"discrimination",f:18,p:"n.",m:"歧视，辨别"},
+{d:3,n:124,w:"tension",f:23,p:"n.",m:"紧张，张力"},
+{d:3,n:125,w:"digital",f:148,p:"a.",m:"数字的"},
+{d:3,n:126,w:"transition",f:18,p:"n.",m:"过渡，转变"},
+{d:3,n:127,w:"quality",f:20,p:"n.",m:"质量，品质"},
+{d:3,n:128,w:"principle",f:20,p:"n.",m:"原则，原理"},
+{d:3,n:129,w:"temperature",f:18,p:"n.",m:"温度，体温"},
+{d:3,n:130,w:"ambitious",f:18,p:"a.",m:"有雄心的，野心勃勃的"},
+{d:3,n:131,w:"condition",f:18,p:"n.",m:"条件，状况"},
+{d:3,n:132,w:"revenue",f:18,p:"n.",m:"收入，税收"},
+{d:3,n:133,w:"transfer",f:18,p:"v./n.",m:"转移，转让，换乘"},
+{d:3,n:134,w:"profound",f:23,p:"a.",m:"深刻的，深远的"},
+{d:3,n:135,w:"acquaintance",f:18,p:"n.",m:"熟人，相识"},
+{d:3,n:136,w:"property",f:18,p:"n.",m:"财产，性质"},
+{d:3,n:137,w:"neglect",f:18,p:"v.",m:"忽视，疏忽"},
+{d:3,n:138,w:"stick",f:42,p:"v./n.",m:"粘附，坚持；棍"},
+{d:3,n:139,w:"emerge",f:18,p:"v.",m:"出现，浮现"},
+{d:3,n:140,w:"decade",f:18,p:"n.",m:"十年"},
+{d:3,n:141,w:"strategy",f:18,p:"n.",m:"战略，策略"},
+{d:3,n:142,w:"resemble",f:18,p:"v.",m:"像，类似于"},
+{d:3,n:143,w:"sufficient",f:18,p:"a.",m:"充足的，足够的"},
+{d:3,n:144,w:"adequate",f:18,p:"a.",m:"足够的，适当的"},
+{d:3,n:145,w:"comprehensive",f:18,p:"a.",m:"全面的，综合的"},
+{d:3,n:146,w:"phenomenon",f:18,p:"n.",m:"现象"},
+{d:3,n:147,w:"prejudice",f:18,p:"n.",m:"偏见，成见"},
+{d:3,n:148,w:"abandon",f:18,p:"v.",m:"放弃，抛弃"},
+{d:3,n:149,w:"controversy",f:18,p:"n.",m:"争论，争议"},
+{d:3,n:150,w:"genuine",f:18,p:"a.",m:"真正的，真诚的"},
+// ===== 第4天 151-200 =====
+{d:4,n:151,w:"incredible",f:8,p:"a.",m:"难以置信的"},
+{d:4,n:152,w:"assignment",f:18,p:"n.",m:"任务，作业"},
+{d:4,n:153,w:"available",f:18,p:"a.",m:"可获得的，可用的"},
+{d:4,n:154,w:"colleague",f:18,p:"n.",m:"同事"},
+{d:4,n:155,w:"maintain",f:18,p:"v.",m:"维持，保持，维修"},
+{d:4,n:156,w:"domestic",f:18,p:"a.",m:"国内的，家庭的"},
+{d:4,n:157,w:"flexible",f:18,p:"a.",m:"灵活的，柔韧的"},
+{d:4,n:158,w:"motivate",f:18,p:"v.",m:"激励，激发"},
+{d:4,n:159,w:"threaten",f:18,p:"v.",m:"威胁，恐吓"},
+{d:4,n:160,w:"aggressive",f:18,p:"a.",m:"好斗的，有进取心的"},
+{d:4,n:161,w:"perception",f:18,p:"n.",m:"感知，看法"},
+{d:4,n:162,w:"instance",f:18,p:"n.",m:"实例，例子"},
+{d:4,n:163,w:"manufacture",f:18,p:"v./n.",m:"制造，生产"},
+{d:4,n:164,w:"administration",f:18,p:"n.",m:"管理，行政"},
+{d:4,n:165,w:"invest",f:43,p:"v.",m:"投资"},
+{d:4,n:166,w:"essential",f:18,p:"a.",m:"必要的，本质的"},
+{d:4,n:167,w:"ensure",f:18,p:"v.",m:"确保，保证"},
+{d:4,n:168,w:"impact",f:52,p:"n./v.",m:"影响，冲击"},
+{d:4,n:169,w:"suspect",f:18,p:"v./n.",m:"怀疑；嫌疑犯"},
+{d:4,n:170,w:"account",f:18,p:"n./v.",m:"账户；解释，占比"},
+{d:4,n:171,w:"boost",f:18,p:"v.",m:"促进，提高"},
+{d:4,n:172,w:"capacity",f:18,p:"n.",m:"容量，能力"},
+{d:4,n:173,w:"perspective",f:18,p:"n.",m:"观点，视角"},
+{d:4,n:174,w:"interpret",f:13,p:"v.",m:"解释，口译"},
+{d:4,n:175,w:"mortgage",f:18,p:"n.",m:"抵押，按揭"},
+{d:4,n:176,w:"interfere",f:18,p:"v.",m:"干涉，妨碍"},
+{d:4,n:177,w:"destroy",f:18,p:"v.",m:"破坏，摧毁"},
+{d:4,n:178,w:"cultivate",f:18,p:"v.",m:"培养，栽培"},
+{d:4,n:179,w:"occasion",f:18,p:"n.",m:"场合，时机"},
+{d:4,n:180,w:"predict",f:18,p:"v.",m:"预测，预言"},
+{d:4,n:181,w:"percentage",f:18,p:"n.",m:"百分比"},
+{d:4,n:182,w:"universal",f:18,p:"a.",m:"普遍的，通用的"},
+{d:4,n:183,w:"cuisine",f:18,p:"n.",m:"烹饪，菜肴"},
+{d:4,n:184,w:"insist",f:18,p:"v.",m:"坚持，坚决主张"},
+{d:4,n:185,w:"stable",f:18,p:"a.",m:"稳定的"},
+{d:4,n:186,w:"exception",f:18,p:"n.",m:"例外"},
+{d:4,n:187,w:"visual",f:18,p:"a.",m:"视觉的"},
+{d:4,n:188,w:"originate",f:34,p:"v.",m:"起源，发起"},
+{d:4,n:189,w:"distinguish",f:18,p:"v.",m:"区分，辨别"},
+{d:4,n:190,w:"assess",f:18,p:"v.",m:"评估，评定"},
+{d:4,n:191,w:"alternative",f:18,p:"n./a.",m:"替代品；可供选择的"},
+{d:4,n:192,w:"consequence",f:18,p:"n.",m:"结果，后果"},
+{d:4,n:193,w:"approximate",f:18,p:"a.",m:"大约的，近似的"},
+{d:4,n:194,w:"facility",f:18,p:"n.",m:"设施，设备"},
+{d:4,n:195,w:"frequent",f:18,p:"a.",m:"频繁的"},
+{d:4,n:196,w:"register",f:18,p:"v.",m:"登记，注册"},
+{d:4,n:197,w:"reveal",f:18,p:"v.",m:"揭示，透露"},
+{d:4,n:198,w:"reject",f:18,p:"v.",m:"拒绝，抵制"},
+{d:4,n:199,w:"differ",f:18,p:"v.",m:"不同，相异"},
+{d:4,n:200,w:"adjust",f:18,p:"v.",m:"调整，适应"},
+// ===== 第5天 201-250 =====
+{d:5,n:201,w:"vulnerable",f:25,p:"a.",m:"脆弱的，易受伤的"},
+{d:5,n:202,w:"fascinated",f:18,p:"a.",m:"着迷的"},
+{d:5,n:203,w:"intelligence",f:37,p:"n.",m:"智力，情报"},
+{d:5,n:204,w:"standard",f:18,p:"n.",m:"标准，标准的"},
+{d:5,n:205,w:"potential",f:50,p:"a./n.",m:"潜在的；潜力"},
+{d:5,n:206,w:"contract",f:27,p:"n.",m:"合同"},
+{d:5,n:207,w:"perceive",f:18,p:"v.",m:"察觉，理解"},
+{d:5,n:208,w:"distraction",f:18,p:"n.",m:"分心，娱乐"},
+{d:5,n:209,w:"conversation",f:396,p:"n.",m:"交谈，谈话"},
+{d:5,n:210,w:"alternative",f:18,p:"n.",m:"可供选择的，替代"},
+{d:5,n:211,w:"highlight",f:18,p:"v.",m:"突出，强调"},
+{d:5,n:212,w:"corporate",f:25,p:"a.",m:"团体的，公司的"},
+{d:5,n:213,w:"cognitive",f:18,p:"a.",m:"认知的"},
+{d:5,n:214,w:"personnel",f:18,p:"n.",m:"全体人员"},
+{d:5,n:215,w:"pursue",f:30,p:"v.",m:"追求，追赶"},
+{d:5,n:216,w:"quarter",f:18,p:"n.",m:"四分之一，季度"},
+{d:5,n:217,w:"appreciate",f:14,p:"v.",m:"欣赏，感激"},
+{d:5,n:218,w:"accumulate",f:11,p:"v.",m:"积累"},
+{d:5,n:219,w:"counterpart",f:18,p:"n.",m:"相对应的人或物"},
+{d:5,n:220,w:"collapse",f:18,p:"v.",m:"倒塌，崩溃"},
+{d:5,n:221,w:"restrict",f:22,p:"v.",m:"限制，约束"},
+{d:5,n:222,w:"cognitive",f:18,p:"a.",m:"认知的，航天飞机"},
+{d:5,n:223,w:"conventional",f:18,p:"a.",m:"传统的"},
+{d:5,n:224,w:"attraction",f:51,p:"n.",m:"吸引，旅游胜地"},
+{d:5,n:225,w:"reluctant",f:18,p:"a.",m:"勉强的，不情愿的"},
+{d:5,n:226,w:"conference",f:18,p:"n.",m:"会议，大型会议"},
+{d:5,n:227,w:"issue",f:64,p:"n.",m:"问题，发行；发行"},
+{d:5,n:228,w:"ultimately",f:18,p:"ad.",m:"最终，根本上"},
+{d:5,n:229,w:"collapse",f:18,p:"v.",m:"倒塌，暴跌"},
+{d:5,n:230,w:"decorate",f:18,p:"v.",m:"装饰，装修"},
+{d:5,n:231,w:"discount",f:18,p:"n.",m:"折扣，贴现"},
+{d:5,n:232,w:"document",f:18,p:"n.",m:"文件，公文"},
+{d:5,n:233,w:"identify",f:95,p:"v.",m:"鉴定，认出，确认"},
+{d:5,n:234,w:"session",f:21,p:"n.",m:"会议，学期"},
+{d:5,n:235,w:"contribute",f:18,p:"v.",m:"贡献，捐助"},
+{d:5,n:236,w:"demonstrate",f:18,p:"v.",m:"证明，演示"},
+{d:5,n:237,w:"prospect",f:18,p:"n.",m:"前景，展望"},
+{d:5,n:238,w:"integrity",f:18,p:"n.",m:"正直，诚实，完整"},
+{d:5,n:239,w:"margin",f:17,p:"n.",m:"页边空白，利润，差额"},
+{d:5,n:240,w:"stimulate",f:21,p:"v.",m:"刺激，激励"},
+{d:5,n:241,w:"professional",f:19,p:"a.",m:"专业的，职业的"},
+{d:5,n:242,w:"advance",f:36,p:"v./n.",m:"前进，预付"},
+{d:5,n:243,w:"single",f:24,p:"a.",m:"单一的，单身的"},
+{d:5,n:244,w:"sensitive",f:36,p:"a.",m:"敏感的，体贴的"},
+{d:5,n:245,w:"marvelous",f:11,p:"a.",m:"了不起的，奇妙的"},
+{d:5,n:246,w:"promote",f:37,p:"v.",m:"促进，提升，推销"},
+{d:5,n:247,w:"innovation",f:24,p:"n.",m:"创新，革新"},
+{d:5,n:248,w:"furniture",f:21,p:"n.",m:"家具"},
+{d:5,n:249,w:"rational",f:18,p:"a.",m:"理性的，合理的"},
+{d:5,n:250,w:"circumstance",f:19,p:"n.",m:"环境，情况"},
+// ===== 第6天 251-300 =====
+{d:6,n:251,w:"rate",f:31,p:"n.",m:"速度，比率，评价"},
+{d:6,n:252,w:"moreover",f:36,p:"ad.",m:"而且，此外"},
+{d:6,n:253,w:"shortcoming",f:10,p:"n.",m:"缺点"},
+{d:6,n:254,w:"sustain",f:18,p:"v.",m:"支撑，维持"},
+{d:6,n:255,w:"direction",f:38,p:"n.",m:"方向，指导"},
+{d:6,n:256,w:"emphasize",f:8,p:"v.",m:"强调"},
+{d:6,n:257,w:"calorie",f:18,p:"n.",m:"卡路里，热量"},
+{d:6,n:258,w:"episode",f:18,p:"n.",m:"一集，插曲"},
+{d:6,n:259,w:"discipline",f:18,p:"n.",m:"纪律，学科"},
+{d:6,n:260,w:"capture",f:12,p:"v./n.",m:"捕获，捕捉"},
+{d:6,n:261,w:"assumption",f:18,p:"n.",m:"假设，假定"},
+{d:6,n:262,w:"extraordinary",f:18,p:"a.",m:"非凡的，特别的"},
+{d:6,n:263,w:"identity",f:97,p:"n.",m:"身份，特征"},
+{d:6,n:264,w:"association",f:18,p:"n.",m:"社团，协会"},
+{d:6,n:265,w:"essential",f:18,p:"a.",m:"必要的，本质的"},
+{d:6,n:266,w:"bacteria",f:18,p:"n.",m:"细菌"},
+{d:6,n:267,w:"current",f:40,p:"a./n.",m:"当前的；流通的"},
+{d:6,n:268,w:"episode",f:18,p:"n.",m:"一集，插曲"},
+{d:6,n:269,w:"involve",f:60,p:"v.",m:"包含，涉及，使参与"},
+{d:6,n:270,w:"position",f:126,p:"n.",m:"位置，职位"},
+{d:6,n:271,w:"guarantee",f:11,p:"v./n.",m:"保证，担保"},
+{d:6,n:272,w:"overcome",f:34,p:"v.",m:"克服，战胜"},
+{d:6,n:273,w:"investigate",f:21,p:"v.",m:"调查，研究"},
+{d:6,n:274,w:"earn",f:90,p:"v.",m:"赚得，获得"},
+{d:6,n:275,w:"immune",f:18,p:"a.",m:"免疫的，不受影响的"},
+{d:6,n:276,w:"undermine",f:11,p:"v.",m:"逐渐削弱"},
+{d:6,n:277,w:"estimate",f:16,p:"v./n.",m:"估计，估算"},
+{d:6,n:278,w:"journal",f:11,p:"n.",m:"日志，期刊"},
+{d:6,n:279,w:"average",f:18,p:"a./n.",m:"平均的；普通"},
+{d:6,n:280,w:"specialist",f:10,p:"n.",m:"专家"},
+{d:6,n:281,w:"research",f:99,p:"n./v.",m:"研究，调查"},
+{d:6,n:282,w:"commerce",f:18,p:"n.",m:"商业，贸易"},
+{d:6,n:283,w:"principal",f:18,p:"a./n.",m:"主要的；校长"},
+{d:6,n:284,w:"sympathy",f:18,p:"n.",m:"同情，赞同"},
+{d:6,n:285,w:"motive",f:18,p:"n.",m:"动机，目的"},
+{d:6,n:286,w:"combine",f:18,p:"v.",m:"结合，联合"},
+{d:6,n:287,w:"growth",f:18,p:"n.",m:"增长，生长"},
+{d:6,n:288,w:"issue",f:64,p:"n./v.",m:"问题；发行"},
+{d:6,n:289,w:"crisis",f:18,p:"n.",m:"危机，紧要关头"},
+{d:6,n:290,w:"treasure",f:18,p:"n.",m:"财宝，珍宝"},
+{d:6,n:291,w:"idle",f:21,p:"a.",m:"空闲的；空转的，无用的"},
+{d:6,n:292,w:"fertile",f:18,p:"a.",m:"肥沃的，多产的"},
+{d:6,n:293,w:"underscore",f:18,p:"v.",m:"强调，划线于…下"},
+{d:6,n:294,w:"comprehension",f:11,p:"n.",m:"理解力"},
+{d:6,n:295,w:"vanish",f:18,p:"v.",m:"消失，突然不见"},
+{d:6,n:296,w:"settle",f:18,p:"v.",m:"安顿，解决，定居"},
+{d:6,n:297,w:"glory",f:18,p:"n.",m:"光荣，壮丽"},
+{d:6,n:298,w:"reconcile",f:18,p:"v.",m:"使和解，调和"},
+{d:6,n:299,w:"campus",f:18,p:"n.",m:"校园"},
+{d:6,n:300,w:"likely",f:36,p:"a.",m:"可能的，适合的"},
+// ===== 第7天 301-350 =====
+{d:7,n:301,w:"package",f:18,p:"n.",m:"包裹，包装"},
+{d:7,n:302,w:"council",f:13,p:"n.",m:"委员会，理事会"},
+{d:7,n:303,w:"action",f:18,p:"n.",m:"行动，作用"},
+{d:7,n:304,w:"absorb",f:18,p:"v.",m:"吸收，吸引"},
+{d:7,n:305,w:"blur",f:18,p:"v.",m:"使模糊，使变得朦胧"},
+{d:7,n:306,w:"truly",f:18,p:"ad.",m:"真正地，忠实地"},
+{d:7,n:307,w:"voice",f:18,p:"n.",m:"嗓音，声音"},
+{d:7,n:308,w:"loan",f:18,p:"n.",m:"贷款，借出"},
+{d:7,n:309,w:"evil",f:18,p:"a.",m:"邪恶的"},
+{d:7,n:310,w:"brand",f:18,p:"n.",m:"品牌，商标"},
+{d:7,n:311,w:"gym",f:18,p:"n.",m:"体育馆，健身房"},
+{d:7,n:312,w:"terrific",f:18,p:"a.",m:"极好的，了不起的"},
+{d:7,n:313,w:"yield",f:18,p:"v./n.",m:"出产，屈服；产量"},
+{d:7,n:314,w:"frustrate",f:18,p:"v.",m:"使沮丧，使受挫"},
+{d:7,n:315,w:"patience",f:18,p:"n.",m:"耐心，忍耐"},
+{d:7,n:316,w:"vibrate",f:18,p:"v.",m:"震动，摆动"},
+{d:7,n:317,w:"challenge",f:18,p:"n./v.",m:"挑战，质疑"},
+{d:7,n:318,w:"volcano",f:18,p:"n.",m:"火山"},
+{d:7,n:319,w:"artistic",f:18,p:"a.",m:"艺术的，美术的"},
+{d:7,n:320,w:"performance",f:18,p:"n.",m:"表演，表现，性能"},
+{d:7,n:321,w:"exceptional",f:9,p:"a.",m:"杰出的，例外的"},
+{d:7,n:322,w:"coach",f:18,p:"n.",m:"教练；旅客车厢"},
+{d:7,n:323,w:"profile",f:18,p:"n.",m:"简介，轮廓"},
+{d:7,n:324,w:"benefit",f:12,p:"n.",m:"益处，好处"},
+{d:7,n:325,w:"patience",f:18,p:"n.",m:"耐心，忍耐"},
+{d:7,n:326,w:"liberal",f:14,p:"a.",m:"开明的，自由的"},
+{d:7,n:327,w:"dean",f:18,p:"n.",m:"系主任，院长"},
+{d:7,n:328,w:"manual",f:18,p:"n.",m:"手册，指南；手工的"},
+{d:7,n:329,w:"indifferent",f:15,p:"a.",m:"漠不关心的，冷淡的"},
+{d:7,n:330,w:"somewhat",f:18,p:"ad.",m:"有点，稍微"},
+{d:7,n:331,w:"register",f:18,p:"v.",m:"登记，注册，挂号"},
+{d:7,n:332,w:"prime",f:25,p:"a.",m:"首要的，最好的"},
+{d:7,n:333,w:"split",f:18,p:"v.",m:"分开，分裂"},
+{d:7,n:334,w:"hollow",f:18,p:"a.",m:"空的，中空的"},
+{d:7,n:335,w:"vote",f:21,p:"n./v.",m:"投票，表决，选举权"},
+{d:7,n:336,w:"sore",f:18,p:"a.",m:"疼痛的，恼火的"},
+{d:7,n:337,w:"mature",f:18,p:"a.",m:"成熟的，到期的"},
+{d:7,n:338,w:"dense",f:22,p:"a.",m:"密集的，浓密的"},
+{d:7,n:339,w:"clumsy",f:18,p:"a.",m:"笨拙的"},
+{d:7,n:340,w:"prime",f:25,p:"n.",m:"全盛时期"},
+{d:7,n:341,w:"version",f:18,p:"n.",m:"版本，译文"},
+{d:7,n:342,w:"register",f:18,p:"v.",m:"登记，注册"},
+{d:7,n:343,w:"liberal",f:14,p:"a.",m:"自由的，慷慨的"},
+{d:7,n:344,w:"split",f:18,p:"v.",m:"分裂，分担"},
+{d:7,n:345,w:"hollow",f:18,p:"a.",m:"中空的"},
+{d:7,n:346,w:"sore",f:18,p:"a.",m:"疼痛的"},
+{d:7,n:347,w:"mature",f:18,p:"a.",m:"成熟的"},
+{d:7,n:348,w:"dense",f:22,p:"a.",m:"稠密的，密度大的"},
+{d:7,n:349,w:"clumsy",f:22,p:"a.",m:"笨拙的"},
+{d:7,n:350,w:"reverse",f:18,p:"v./a.",m:"颠倒，倒退；相反的"},
+// ===== 第8天 351-400 =====
+{d:8,n:351,w:"supreme",f:33,p:"a.",m:"最高的，极度的"},
+{d:8,n:352,w:"admission",f:18,p:"n.",m:"准许进入；承认"},
+{d:8,n:353,w:"responsible",f:23,p:"a.",m:"有责任的，负责的"},
+{d:8,n:354,w:"interview",f:18,p:"n./v.",m:"面试，采访"},
+{d:8,n:355,w:"candidate",f:18,p:"n.",m:"候选人，应试者"},
+{d:8,n:356,w:"contact",f:18,p:"n./v.",m:"联系，接触"},
+{d:8,n:357,w:"diverse",f:18,p:"a.",m:"不同的，多种多样的"},
+{d:8,n:358,w:"expand",f:15,p:"v.",m:"扩张，膨胀"},
+{d:8,n:359,w:"employer",f:18,p:"n.",m:"雇主"},
+{d:8,n:360,w:"invalid",f:15,p:"a.",m:"无效的；病人"},
+{d:8,n:361,w:"supervise",f:18,p:"v.",m:"监督，管理"},
+{d:8,n:362,w:"impose",f:20,p:"v.",m:"把…强加于"},
+{d:8,n:363,w:"embarrass",f:18,p:"v.",m:"使尴尬，使为难"},
+{d:8,n:364,w:"ignorance",f:18,p:"n.",m:"无知，愚昧"},
+{d:8,n:365,w:"lunar",f:18,p:"a.",m:"月球的，阴历的"},
+{d:8,n:366,w:"participant",f:18,p:"n.",m:"参与者"},
+{d:8,n:367,w:"rid",f:18,p:"v.",m:"使摆脱，从…中清除"},
+{d:8,n:368,w:"approve",f:18,p:"v.",m:"批准，赞成"},
+{d:8,n:369,w:"diverse",f:18,p:"a.",m:"多样的"},
+{d:8,n:370,w:"temporary",f:18,p:"a.",m:"暂时的，临时的"},
+{d:8,n:371,w:"unfortunately",f:18,p:"ad.",m:"不幸地"},
+{d:8,n:372,w:"assure",f:18,p:"v.",m:"使确信，向…保证"},
+{d:8,n:373,w:"swift",f:18,p:"a.",m:"快的，迅速的"},
+{d:8,n:374,w:"amateur",f:18,p:"n.",m:"业余爱好者；业余的"},
+{d:8,n:375,w:"hazard",f:18,p:"n.",m:"危险，公害"},
+{d:8,n:376,w:"concentrate",f:18,p:"v.",m:"集中，浓缩"},
+{d:8,n:377,w:"diet",f:18,p:"n.",m:"饮食，日常食物"},
+{d:8,n:378,w:"hypothesis",f:18,p:"n.",m:"假设，假说"},
+{d:8,n:379,w:"strip",f:18,p:"v./n.",m:"剥去，脱去；条"},
+{d:8,n:380,w:"grief",f:18,p:"n.",m:"悲伤，悲痛"},
+{d:8,n:381,w:"export",f:18,p:"v./n.",m:"出口，输出"},
+{d:8,n:382,w:"trap",f:18,p:"n./v.",m:"陷阱；诱捕，使陷入"},
+{d:8,n:383,w:"glow",f:18,p:"v.",m:"发光，发热"},
+{d:8,n:384,w:"injure",f:18,p:"v.",m:"伤害，损害"},
+{d:8,n:385,w:"genius",f:18,p:"n.",m:"天才，天赋"},
+{d:8,n:386,w:"technology",f:38,p:"n.",m:"科技，技术"},
+{d:8,n:387,w:"accord",f:18,p:"n./v.",m:"一致，符合"},
+{d:8,n:388,w:"educational",f:18,p:"a.",m:"教育的，有教育意义的"},
+{d:8,n:389,w:"relationship",f:18,p:"n.",m:"关系，联系"},
+{d:8,n:390,w:"difficulty",f:18,p:"n.",m:"困难，难题"},
+{d:8,n:391,w:"associate",f:14,p:"v.",m:"联想，联系；同事"},
+{d:8,n:392,w:"exist",f:14,p:"v.",m:"存在，生存"},
+{d:8,n:393,w:"glorious",f:18,p:"a.",m:"光荣的，辉煌的"},
+{d:8,n:394,w:"compound",f:18,p:"n.",m:"化合物，复合物"},
+{d:8,n:395,w:"community",f:62,p:"n.",m:"社区，社团"},
+{d:8,n:396,w:"increase",f:43,p:"v./n.",m:"增加，增长"},
+{d:8,n:397,w:"consider",f:43,p:"v.",m:"考虑，认为"},
+{d:8,n:398,w:"define",f:14,p:"v.",m:"定义，给…下定义"},
+{d:8,n:399,w:"critical",f:18,p:"a.",m:"批评的，关键的"},
+{d:8,n:400,w:"vivid",f:13,p:"a.",m:"生动的；鲜明的"},
+// ===== 第9天 401-450 =====
+{d:9,n:401,w:"elegant",f:11,p:"a.",m:"优美的，简洁的"},
+{d:9,n:402,w:"distinct",f:18,p:"a.",m:"有区别的，明确的"},
+{d:9,n:403,w:"executive",f:18,p:"n.",m:"行政人员；执行的"},
+{d:9,n:404,w:"puzzle",f:18,p:"v./n.",m:"使迷惑；难题"},
+{d:9,n:405,w:"resume",f:18,p:"n./v.",m:"简历；恢复，重新开始"},
+{d:9,n:406,w:"response",f:18,p:"n.",m:"反应，回答"},
+{d:9,n:407,w:"worthy",f:13,p:"a.",m:"值得的，可尊敬的"},
+{d:9,n:408,w:"descriptive",f:18,p:"a.",m:"描写的，叙述的"},
+{d:9,n:409,w:"accuse",f:25,p:"v.",m:"指责，控告"},
+{d:9,n:410,w:"withdraw",f:18,p:"v.",m:"撤回，提取，撤退"},
+{d:9,n:411,w:"swell",f:12,p:"v.",m:"膨胀，肿胀"},
+{d:9,n:412,w:"diagram",f:11,p:"n.",m:"图表，图解"},
+{d:9,n:413,w:"helpful",f:18,p:"a.",m:"有帮助的，有益的"},
+{d:9,n:414,w:"presumably",f:18,p:"ad.",m:"大概，可能"},
+{d:9,n:415,w:"supplement",f:18,p:"n.",m:"补充，增刊"},
+{d:9,n:416,w:"vertical",f:18,p:"a.",m:"垂直的，竖的"},
+{d:9,n:417,w:"nasty",f:18,p:"a.",m:"令人讨厌的，难弄的"},
+{d:9,n:418,w:"greedy",f:18,p:"a.",m:"贪婪的，贪吃的"},
+{d:9,n:419,w:"sympathize",f:18,p:"v.",m:"同情，体谅"},
+{d:9,n:420,w:"expert",f:18,p:"n.",m:"专家；内行的"},
+{d:9,n:421,w:"trait",f:18,p:"n.",m:"特点，特征"},
+{d:9,n:422,w:"transfer",f:18,p:"v.",m:"转移，调动"},
+{d:9,n:423,w:"intersection",f:15,p:"n.",m:"交叉，十字路口"},
+{d:9,n:424,w:"scratch",f:18,p:"v.",m:"抓，划破，刮"},
+{d:9,n:425,w:"supplement",f:18,p:"n.",m:"补充，增补"},
+{d:9,n:426,w:"informal",f:18,p:"a.",m:"非正式的，日常的"},
+{d:9,n:427,w:"protective",f:18,p:"a.",m:"保护的"},
+{d:9,n:428,w:"boundary",f:18,p:"n.",m:"边界，分界线"},
+{d:9,n:429,w:"notion",f:23,p:"n.",m:"概念，想法"},
+{d:9,n:430,w:"appearance",f:18,p:"n.",m:"外貌，出现"},
+{d:9,n:431,w:"achievement",f:13,p:"n.",m:"成就，成绩"},
+{d:9,n:432,w:"acquaintance",f:14,p:"n.",m:"熟人，相识"},
+{d:9,n:433,w:"property",f:14,p:"n.",m:"财产，性质"},
+{d:9,n:434,w:"neglect",f:18,p:"v.",m:"忽视，疏忽"},
+{d:9,n:435,w:"stress",f:32,p:"n./v.",m:"压力，强调"},
+{d:9,n:436,w:"interference",f:15,p:"n.",m:"干涉，干扰"},
+{d:9,n:437,w:"transmission",f:15,p:"n.",m:"传送，传输"},
+{d:9,n:438,w:"privilege",f:18,p:"n.",m:"特权，优惠"},
+{d:9,n:439,w:"mild",f:18,p:"a.",m:"温和的，温暖的，轻微的"},
+{d:9,n:440,w:"merchant",f:18,p:"n.",m:"商人，零售商"},
+{d:9,n:441,w:"hook",f:18,p:"n.",m:"钩子，挂钩"},
+{d:9,n:442,w:"rescue",f:18,p:"v./n.",m:"营救，援救"},
+{d:9,n:443,w:"controversial",f:16,p:"a.",m:"有争议的"},
+{d:9,n:444,w:"privacy",f:18,p:"n.",m:"隐私，隐居"},
+{d:9,n:445,w:"tackle",f:18,p:"v.",m:"处理，对付，应付"},
+{d:9,n:446,w:"impatient",f:13,p:"a.",m:"不耐烦的，热切的"},
+{d:9,n:447,w:"controversial",f:16,p:"a.",m:"引起争论的"},
+{d:9,n:448,w:"privilege",f:18,p:"n.",m:"特权"},
+{d:9,n:449,w:"mild",f:18,p:"a.",m:"温和的"},
+{d:9,n:450,w:"merchant",f:18,p:"n.",m:"商人"},
+// ===== 第10天 451-500 =====
+{d:10,n:451,w:"preface",f:18,p:"n.",m:"序言，前言"},
+{d:10,n:452,w:"straightforward",f:18,p:"a.",m:"直截了当的，正直的"},
+{d:10,n:453,w:"qualify",f:18,p:"v.",m:"使具有资格，限定"},
+{d:10,n:454,w:"renew",f:18,p:"v.",m:"使更新，续订，重新开始"},
+{d:10,n:455,w:"restore",f:18,p:"v.",m:"恢复，修复，归还"},
+{d:10,n:456,w:"scheme",f:18,p:"n.",m:"计划，阴谋，安排"},
+{d:10,n:457,w:"recreation",f:18,p:"n.",m:"娱乐，消遣"},
+{d:10,n:458,w:"conductor",f:18,p:"n.",m:"指挥，导体，售票员"},
+{d:10,n:459,w:"advertisement",f:18,p:"n.",m:"广告，宣传"},
+{d:10,n:460,w:"target",f:18,p:"n.",m:"目标，靶子"},
+{d:10,n:461,w:"prominent",f:18,p:"a.",m:"突出的，杰出的"},
+{d:10,n:462,w:"appropriate",f:15,p:"a.",m:"适当的，合适的"},
+{d:10,n:463,w:"attractive",f:18,p:"a.",m:"有吸引力的，迷人的"},
+{d:10,n:464,w:"expose",f:18,p:"v.",m:"暴露，揭露"},
+{d:10,n:465,w:"reflect",f:21,p:"v.",m:"反射，反映，思考"},
+{d:10,n:466,w:"network",f:12,p:"n.",m:"网状物，网络"},
+{d:10,n:467,w:"essential",f:18,p:"a.",m:"必要的，本质的"},
+{d:10,n:468,w:"decrease",f:18,p:"v./n.",m:"减少，降低"},
+{d:10,n:469,w:"agency",f:18,p:"n.",m:"代理机构"},
+{d:10,n:470,w:"revolutionary",f:18,p:"a.",m:"革命的，革新的"},
+{d:10,n:471,w:"replace",f:18,p:"v.",m:"代替，取代，替换"},
+{d:10,n:472,w:"update",f:18,p:"v.",m:"更新，使现代化"},
+{d:10,n:473,w:"pilot",f:18,p:"n.",m:"飞行员；试点的"},
+{d:10,n:474,w:"complicated",f:18,p:"a.",m:"复杂的"},
+{d:10,n:475,w:"extensive",f:18,p:"a.",m:"广泛的，广阔的"},
+{d:10,n:476,w:"appliance",f:18,p:"n.",m:"器具，用具，装置"},
+{d:10,n:477,w:"welfare",f:18,p:"n.",m:"福利，幸福"},
+{d:10,n:478,w:"survival",f:18,p:"n.",m:"幸存，生存"},
+{d:10,n:479,w:"suspect",f:18,p:"v.",m:"怀疑；嫌疑犯"},
+{d:10,n:480,w:"impression",f:18,p:"n.",m:"印象，感想"},
+{d:10,n:481,w:"breed",f:18,p:"v.",m:"繁殖，饲养"},
+{d:10,n:482,w:"toll",f:18,p:"n.",m:"通行费；伤亡人数，损失"},
+{d:10,n:483,w:"circuit",f:18,p:"n.",m:"电路，环行"},
+{d:10,n:484,w:"emerge",f:18,p:"v.",m:"出现，浮现"},
+{d:10,n:485,w:"depression",f:18,p:"n.",m:"沮丧，萧条，洼地"},
+{d:10,n:486,w:"breed",f:18,p:"v.",m:"繁殖，养育"},
+{d:10,n:487,w:"toll",f:18,p:"n.",m:"通行费，伤亡"},
+{d:10,n:488,w:"circuit",f:18,p:"n.",m:"电路，环路"},
+{d:10,n:489,w:"emerge",f:18,p:"v.",m:"显现，暴露"},
+{d:10,n:490,w:"insert",f:18,p:"v.",m:"插入，嵌入"},
+{d:10,n:491,w:"collision",f:18,p:"n.",m:"碰撞，冲突"},
+{d:10,n:492,w:"abuse",f:15,p:"v./n.",m:"滥用，虐待，辱骂"},
+{d:10,n:493,w:"violate",f:18,p:"v.",m:"违反，侵犯"},
+{d:10,n:494,w:"interpret",f:13,p:"v.",m:"解释，口译"},
+{d:10,n:495,w:"mutual",f:18,p:"a.",m:"相互的，共同的"},
+{d:10,n:496,w:"symbol",f:18,p:"n.",m:"象征，符号"},
+{d:10,n:497,w:"transport",f:18,p:"v./n.",m:"运输，运送"},
+{d:10,n:498,w:"dilemma",f:18,p:"n.",m:"困境，进退两难"},
+{d:10,n:499,w:"intensify",f:14,p:"v.",m:"加强，增强"},
+{d:10,n:500,w:"refrain",f:18,p:"v.",m:"克制，抑制；副歌"},
+// ===== 第11天 501-550 =====
+{d:11,n:501,w:"justice",f:23,p:"n.",m:"公正，司法"},
+{d:11,n:502,w:"competent",f:17,p:"a.",m:"有能力的，能胜任的"},
+{d:11,n:503,w:"inner",f:18,p:"a.",m:"内部的，内心的"},
+{d:11,n:504,w:"violate",f:18,p:"v.",m:"违反，侵犯"},
+{d:11,n:505,w:"delivery",f:18,p:"n.",m:"投递，传送，分娩"},
+{d:11,n:506,w:"entertain",f:18,p:"v.",m:"招待，使欢乐"},
+{d:11,n:507,w:"vehicle",f:23,p:"n.",m:"车辆，交通工具"},
+{d:11,n:508,w:"channel",f:18,p:"n.",m:"频道，渠道，海峡"},
+{d:11,n:509,w:"rob",f:18,p:"v.",m:"抢劫，盗取"},
+{d:11,n:510,w:"pension",f:23,p:"n.",m:"养老金"},
+{d:11,n:511,w:"flash",f:18,p:"n./v.",m:"闪光，闪现"},
+{d:11,n:512,w:"luxury",f:18,p:"n.",m:"奢侈，奢侈品"},
+{d:11,n:513,w:"image",f:25,p:"n.",m:"形象，印象，图像"},
+{d:11,n:514,w:"medium",f:18,p:"n.",m:"媒介，媒体；中等的"},
+{d:11,n:515,w:"consultant",f:18,p:"n.",m:"顾问，咨询师"},
+{d:11,n:516,w:"cable",f:18,p:"n.",m:"电缆，缆绳，电报"},
+{d:11,n:517,w:"cruise",f:12,p:"v./n.",m:"巡航，巡游"},
+{d:11,n:518,w:"numerous",f:18,p:"a.",m:"众多的，许多的"},
+{d:11,n:519,w:"collective",f:18,p:"a.",m:"集体的，共同的"},
+{d:11,n:520,w:"injury",f:18,p:"n.",m:"伤害，损伤"},
+{d:11,n:521,w:"thrust",f:18,p:"v.",m:"猛推，刺，插入"},
+{d:11,n:522,w:"heal",f:14,p:"v.",m:"治愈，痊愈"},
+{d:11,n:523,w:"balcony",f:18,p:"n.",m:"阳台，楼厅"},
+{d:11,n:524,w:"tragic",f:18,p:"a.",m:"悲剧的，悲惨的"},
+{d:11,n:525,w:"segment",f:18,p:"n.",m:"部分，片段"},
+{d:11,n:526,w:"tedious",f:18,p:"a.",m:"乏味的，单调的"},
+{d:11,n:527,w:"explicit",f:18,p:"a.",m:"明确的，清楚的"},
+{d:11,n:528,w:"wander",f:18,p:"v.",m:"漫游，闲逛，走神"},
+{d:11,n:529,w:"intact",f:18,p:"a.",m:"完整无缺的"},
+{d:11,n:530,w:"strip",f:18,p:"v.",m:"剥去，脱去"},
+{d:11,n:531,w:"married",f:18,p:"a.",m:"已婚的"},
+{d:11,n:532,w:"locate",f:18,p:"v.",m:"位于，确定…的位置"},
+{d:11,n:533,w:"bankrupt",f:18,p:"a.",m:"破产的"},
+{d:11,n:534,w:"lease",f:18,p:"n./v.",m:"租约，租赁"},
+{d:11,n:535,w:"greenhouse",f:18,p:"n.",m:"温室"},
+{d:11,n:536,w:"secure",f:18,p:"a.",m:"安全的，牢固的；保护"},
+{d:11,n:537,w:"historic",f:18,p:"a.",m:"历史上著名的"},
+{d:11,n:538,w:"urgent",f:18,p:"a.",m:"紧急的，迫切的"},
+{d:11,n:539,w:"subtract",f:18,p:"v.",m:"减去，扣除"},
+{d:11,n:540,w:"logic",f:18,p:"n.",m:"逻辑，逻辑学"},
+{d:11,n:541,w:"bunch",f:18,p:"n.",m:"束，串，群"},
+{d:11,n:542,w:"chart",f:18,p:"n.",m:"图表，海图"},
+{d:11,n:543,w:"consensus",f:17,p:"n.",m:"一致同意，共识"},
+{d:11,n:544,w:"flock",f:14,p:"n.",m:"羊群，一群"},
+{d:11,n:545,w:"shiver",f:18,p:"v.",m:"颤抖，哆嗦"},
+{d:11,n:546,w:"sponsor",f:18,p:"n./v.",m:"赞助者，发起，主办"},
+{d:11,n:547,w:"diagnose",f:18,p:"v.",m:"诊断"},
+{d:11,n:548,w:"thereby",f:18,p:"ad.",m:"因此，从而"},
+{d:11,n:549,w:"alongside",f:18,p:"prep.",m:"在…旁边，与…一起"},
+{d:11,n:550,w:"interval",f:18,p:"n.",m:"间隔，间歇"},
+// ===== 第12天 551-600 =====
+{d:12,n:551,w:"instrument",f:12,p:"n.",m:"工具，仪器，乐器"},
+{d:12,n:552,w:"competition",f:18,p:"n.",m:"竞争，比赛"},
+{d:12,n:553,w:"primary",f:18,p:"a.",m:"主要的，初级的"},
+{d:12,n:554,w:"obtain",f:21,p:"v.",m:"获得，得到"},
+{d:12,n:555,w:"commence",f:18,p:"v.",m:"开始，着手"},
+{d:12,n:556,w:"consistent",f:19,p:"a.",m:"一致的，始终如一的"},
+{d:12,n:557,w:"engineering",f:18,p:"n.",m:"工程，工程学"},
+{d:12,n:558,w:"graduate",f:15,p:"n./v.",m:"毕业生；毕业"},
+{d:12,n:559,w:"laboratory",f:18,p:"n.",m:"实验室"},
+{d:12,n:560,w:"arrangement",f:18,p:"n.",m:"安排，排列"},
+{d:12,n:561,w:"circuit",f:17,p:"n.",m:"电路，环行"},
+{d:12,n:562,w:"industrial",f:18,p:"a.",m:"工业的，产业的"},
+{d:12,n:563,w:"politician",f:18,p:"n.",m:"政治家，政客"},
+{d:12,n:564,w:"elect",f:18,p:"v.",m:"选举，推选"},
+{d:12,n:565,w:"talent",f:18,p:"n.",m:"才能，天资，人才"},
+{d:12,n:566,w:"being",f:18,p:"n.",m:"存在，生物"},
+{d:12,n:567,w:"award",f:23,p:"n./v.",m:"奖品；授予"},
+{d:12,n:568,w:"immigrant",f:18,p:"n.",m:"移民"},
+{d:12,n:569,w:"strengthen",f:18,p:"v.",m:"加强，巩固"},
+{d:12,n:570,w:"ambassador",f:18,p:"n.",m:"大使，使节"},
+{d:12,n:571,w:"arrange",f:18,p:"v.",m:"安排，整理，排列"},
+{d:12,n:572,w:"reception",f:18,p:"n.",m:"接待，欢迎，接收"},
+{d:12,n:573,w:"expense",f:18,p:"n.",m:"花费，费用"},
+{d:12,n:574,w:"addition",f:18,p:"n.",m:"增加，附加物"},
+{d:12,n:575,w:"instruct",f:18,p:"v.",m:"指导，命令，通知"},
+{d:12,n:576,w:"enrich",f:18,p:"v.",m:"使丰富，使富裕"},
+{d:12,n:577,w:"aware",f:18,p:"a.",m:"意识到的，知道的"},
+{d:12,n:578,w:"seal",f:18,p:"v./n.",m:"密封；印章，海豹"},
+{d:12,n:579,w:"denial",f:18,p:"n.",m:"否认，拒绝"},
+{d:12,n:580,w:"passion",f:18,p:"n.",m:"激情，热情"},
+{d:12,n:581,w:"accompany",f:18,p:"v.",m:"陪伴，伴随，伴奏"},
+{d:12,n:582,w:"reap",f:18,p:"v.",m:"收割，获得"},
+{d:12,n:583,w:"injure",f:18,p:"v.",m:"伤害，损害"},
+{d:12,n:584,w:"fantasy",f:18,p:"n.",m:"幻想，想象"},
+{d:12,n:585,w:"overlook",f:18,p:"v.",m:"忽视，俯视"},
+{d:12,n:586,w:"glow",f:18,p:"v.",m:"发光，激情；红光"},
+{d:12,n:587,w:"border",f:18,p:"n.",m:"边界，边缘"},
+{d:12,n:588,w:"being",f:18,p:"n.",m:"存在，生命"},
+{d:12,n:589,w:"comprise",f:15,p:"v.",m:"包含，构成"},
+{d:12,n:590,w:"integrate",f:18,p:"v.",m:"使成一体，整合"},
+{d:12,n:591,w:"instinct",f:17,p:"n.",m:"本能，直觉"},
+{d:12,n:592,w:"talent",f:18,p:"n.",m:"才能，人才"},
+{d:12,n:593,w:"award",f:23,p:"n.",m:"奖项，奖金"},
+{d:12,n:594,w:"immigrant",f:18,p:"n.",m:"移民，外来者"},
+{d:12,n:595,w:"strengthen",f:18,p:"v.",m:"加强"},
+{d:12,n:596,w:"reception",f:18,p:"n.",m:"接待，招待会"},
+{d:12,n:597,w:"expense",f:18,p:"n.",m:"开支，费用"},
+{d:12,n:598,w:"comprise",f:15,p:"v.",m:"由…组成"},
+{d:12,n:599,w:"integrate",f:18,p:"v.",m:"整合，结合"},
+{d:12,n:600,w:"instinct",f:17,p:"n.",m:"本能，天性"},
+// ===== 第13天 601-650 =====
+{d:13,n:601,w:"passport",f:24,p:"n.",m:"护照"},
+{d:13,n:602,w:"represent",f:17,p:"v.",m:"代表，象征，表现"},
+{d:13,n:603,w:"confuse",f:25,p:"v.",m:"使混乱，混淆"},
+{d:13,n:604,w:"useless",f:12,p:"a.",m:"无用的"},
+{d:13,n:605,w:"suggestion",f:18,p:"n.",m:"建议，暗示"},
+{d:13,n:606,w:"stability",f:18,p:"n.",m:"稳定，安定"},
+{d:13,n:607,w:"thirst",f:33,p:"n.",m:"渴，口渴，渴望"},
+{d:13,n:608,w:"salary",f:33,p:"n.",m:"薪金，工资"},
+{d:13,n:609,w:"fund",f:18,p:"n.",m:"基金，资金"},
+{d:13,n:610,w:"steady",f:18,p:"a.",m:"平稳的，稳定的"},
+{d:13,n:611,w:"corresponding",f:18,p:"a.",m:"相应的，符合的"},
+{d:13,n:612,w:"symbol",f:18,p:"n.",m:"符号，标志，象征"},
+{d:13,n:613,w:"scrape",f:12,p:"v.",m:"刮，擦，勉强凑集"},
+{d:13,n:614,w:"rail",f:13,p:"n.",m:"铁轨，扶手，栏杆"},
+{d:13,n:615,w:"edible",f:18,p:"a.",m:"可食用的"},
+{d:13,n:616,w:"escape",f:18,p:"v./n.",m:"逃跑，逃脱，避免"},
+{d:13,n:617,w:"transport",f:18,p:"v.",m:"运输，运送"},
+{d:13,n:618,w:"symbol",f:18,p:"n.",m:"象征，符号"},
+{d:13,n:619,w:"edit",f:21,p:"v.",m:"编辑，校订，剪辑"},
+{d:13,n:620,w:"exclude",f:18,p:"v.",m:"排除，把…排斥在外"},
+{d:13,n:621,w:"mutual",f:18,p:"a.",m:"相互的，共同的"},
+{d:13,n:622,w:"structure",f:18,p:"n.",m:"结构，构造，建造"},
+{d:13,n:623,w:"transport",f:21,p:"v.",m:"运输，运送"},
+{d:13,n:624,w:"symbol",f:18,p:"n.",m:"象征，符号"},
+{d:13,n:625,w:"dilemma",f:18,p:"n.",m:"困境，两难"},
+{d:13,n:626,w:"intensify",f:14,p:"v.",m:"加强，增强"},
+{d:13,n:627,w:"refrain",f:18,p:"v.",m:"克制，抑制"},
+{d:13,n:628,w:"mutual",f:18,p:"a.",m:"相互的"},
+{d:13,n:629,w:"adolescent",f:18,p:"n.",m:"青少年；青春期的"},
+{d:13,n:630,w:"refrain",f:18,p:"v.",m:"克制，忍住"},
+{d:13,n:631,w:"theft",f:18,p:"n.",m:"偷窃，盗窃罪"},
+{d:13,n:632,w:"bind",f:13,p:"v.",m:"捆绑，约束"},
+{d:13,n:633,w:"penalty",f:18,p:"n.",m:"惩罚，刑罚，罚款"},
+{d:13,n:634,w:"output",f:18,p:"n.",m:"产量，输出"},
+{d:13,n:635,w:"polish",f:18,p:"v.",m:"擦亮，磨光，润色"},
+{d:13,n:636,w:"recycle",f:18,p:"v.",m:"回收，再利用"},
+{d:13,n:637,w:"privacy",f:18,p:"n.",m:"隐私，隐居"},
+{d:13,n:638,w:"theft",f:18,p:"n.",m:"偷窃"},
+{d:13,n:639,w:"fragile",f:18,p:"a.",m:"易碎的，脆弱的"},
+{d:13,n:640,w:"fraud",f:18,p:"n.",m:"欺诈，骗子"},
+{d:13,n:641,w:"personally",f:18,p:"ad.",m:"亲自，就个人而言"},
+{d:13,n:642,w:"substantial",f:18,p:"a.",m:"大量的，结实的"},
+{d:13,n:643,w:"additional",f:18,p:"a.",m:"附加的，额外的"},
+{d:13,n:644,w:"objective",f:18,p:"n.",m:"目标；客观的"},
+{d:13,n:645,w:"assume",f:19,p:"v.",m:"假定，承担，呈现"},
+{d:13,n:646,w:"identical",f:18,p:"a.",m:"完全相同的"},
+{d:13,n:647,w:"strategy",f:18,p:"n.",m:"战略，策略"},
+{d:13,n:648,w:"resemble",f:18,p:"v.",m:"类似于"},
+{d:13,n:649,w:"sufficient",f:18,p:"a.",m:"充足的"},
+{d:13,n:650,w:"comprehensive",f:18,p:"a.",m:"综合的，全面的"},
+// ===== 第14天 651-700 =====
+{d:14,n:651,w:"option",f:16,p:"n.",m:"选择权，选项"},
+{d:14,n:652,w:"anonymous",f:18,p:"a.",m:"匿名的，无名的"},
+{d:14,n:653,w:"category",f:18,p:"n.",m:"种类，类别"},
+{d:14,n:654,w:"display",f:16,p:"n./v.",m:"陈列，展示，显示"},
+{d:14,n:655,w:"apply",f:18,p:"v.",m:"申请，应用，涂"},
+{d:14,n:656,w:"safeguard",f:18,p:"v.",m:"保护，捍卫"},
+{d:14,n:657,w:"confidential",f:18,p:"a.",m:"机密的，表示信任的"},
+{d:14,n:658,w:"background",f:18,p:"n.",m:"背景，经历"},
+{d:14,n:659,w:"offence",f:18,p:"n.",m:"冒犯，犯规，犯罪"},
+{d:14,n:660,w:"apparent",f:18,p:"a.",m:"显然的，表面的"},
+{d:14,n:661,w:"submit",f:18,p:"v.",m:"提交，服从"},
+{d:14,n:662,w:"uncover",f:18,p:"v.",m:"揭开，揭露，发现"},
+{d:14,n:663,w:"assist",f:18,p:"v.",m:"帮助，协助"},
+{d:14,n:664,w:"thrive",f:18,p:"v.",m:"兴旺，繁荣，茁壮成长"},
+{d:14,n:665,w:"cripple",f:18,p:"v.",m:"使跛，严重削弱"},
+{d:14,n:666,w:"fascinate",f:18,p:"v.",m:"迷住，强烈吸引，迷恋"},
+{d:14,n:667,w:"portrait",f:18,p:"n.",m:"肖像，画像"},
+{d:14,n:668,w:"publicity",f:18,p:"n.",m:"宣传，公众的注意"},
+{d:14,n:669,w:"acute",f:18,p:"a.",m:"严重的，敏锐的，急性的"},
+{d:14,n:670,w:"advisable",f:18,p:"a.",m:"明智的，可取的"},
+{d:14,n:671,w:"comprise",f:15,p:"v.",m:"包含，构成"},
+{d:14,n:672,w:"minority",f:18,p:"n.",m:"少数，少数民族"},
+{d:14,n:673,w:"index",f:17,p:"n.",m:"索引，指数"},
+{d:14,n:674,w:"convention",f:14,p:"n.",m:"习俗，公约，会议"},
+{d:14,n:675,w:"deposit",f:18,p:"n./v.",m:"存款，定金；存放"},
+{d:14,n:676,w:"series",f:18,p:"n.",m:"系列，连续"},
+{d:14,n:677,w:"alike",f:18,p:"a./ad.",m:"相同的，相似的；同样地"},
+{d:14,n:678,w:"festival",f:18,p:"n.",m:"节日，喜庆日"},
+{d:14,n:679,w:"crisis",f:18,p:"n.",m:"危机，紧要关头"},
+{d:14,n:680,w:"positive",f:23,p:"a.",m:"肯定的，积极的"},
+{d:14,n:681,w:"gradual",f:13,p:"a.",m:"逐渐的，渐进的"},
+{d:14,n:682,w:"leak",f:13,p:"v.",m:"漏，泄露"},
+{d:14,n:683,w:"routine",f:18,p:"n.",m:"常规，例行公事"},
+{d:14,n:684,w:"finding",f:186,p:"n.",m:"发现，调查结果"},
+{d:14,n:685,w:"researcher",f:18,p:"n.",m:"研究者，调查者"},
+{d:14,n:686,w:"author",f:14,p:"n.",m:"作者，作家"},
+{d:14,n:687,w:"settle",f:18,p:"v.",m:"安顿，解决，定居"},
+{d:14,n:688,w:"border",f:18,p:"n.",m:"边界，边缘"},
+{d:14,n:689,w:"honest",f:10,p:"a.",m:"诚实的，老实的"},
+{d:14,n:690,w:"recognize",f:27,p:"v.",m:"认出，承认"},
+{d:14,n:691,w:"nevertheless",f:16,p:"ad.",m:"然而，尽管如此"},
+{d:14,n:692,w:"violate",f:18,p:"v.",m:"违反，侵犯"},
+{d:14,n:693,w:"desirable",f:18,p:"a.",m:"称心如意的，值得拥有的"},
+{d:14,n:694,w:"routine",f:18,p:"n.",m:"日常事务"},
+{d:14,n:695,w:"nevertheless",f:16,p:"ad.",m:"尽管如此"},
+{d:14,n:696,w:"recognize",f:27,p:"v.",m:"识别，承认"},
+{d:14,n:697,w:"author",f:14,p:"n.",m:"作者"},
+{d:14,n:698,w:"desirable",f:18,p:"a.",m:"令人向往的"},
+{d:14,n:699,w:"define",f:14,p:"v.",m:"定义，限定"},
+{d:14,n:700,w:"bid",f:18,p:"v./n.",m:"投标，出价；努力争取"},
+// ===== 第15天 701-750 =====
+{d:15,n:701,w:"farewell",f:25,p:"n.",m:"告别，欢送会"},
+{d:15,n:702,w:"magic",f:18,p:"n.",m:"魔术，魔法"},
+{d:15,n:703,w:"latter",f:18,p:"a.",m:"后者的，较后的"},
+{d:15,n:704,w:"former",f:16,p:"a.",m:"以前的，前者的"},
+{d:15,n:705,w:"efficient",f:14,p:"a.",m:"效率高的，有能力的"},
+{d:15,n:706,w:"cite",f:18,p:"v.",m:"引用，引证，举例"},
+{d:15,n:707,w:"sightseeing",f:18,p:"n.",m:"观光，游览"},
+{d:15,n:708,w:"fantastic",f:18,p:"a.",m:"极好的，极美妙的"},
+{d:15,n:709,w:"ancient",f:23,p:"a.",m:"古代的，古老的"},
+{d:15,n:710,w:"condense",f:18,p:"v.",m:"压缩，浓缩"},
+{d:15,n:711,w:"annoy",f:15,p:"v.",m:"使烦恼，使生气"},
+{d:15,n:712,w:"optimistic",f:18,p:"a.",m:"乐观的"},
+{d:15,n:713,w:"anxiety",f:15,p:"n.",m:"焦虑，担忧"},
+{d:15,n:714,w:"haste",f:18,p:"n.",m:"匆忙，急速"},
+{d:15,n:715,w:"bet",f:12,p:"v.",m:"打赌，确信"},
+{d:15,n:716,w:"offend",f:18,p:"v.",m:"冒犯，得罪，违反"},
+{d:15,n:717,w:"remarkable",f:13,p:"a.",m:"非凡的，显著的"},
+{d:15,n:718,w:"speaker",f:18,p:"n.",m:"发言者，扬声器"},
+{d:15,n:719,w:"rude",f:14,p:"a.",m:"粗鲁的，粗糙的"},
+{d:15,n:720,w:"appoint",f:18,p:"v.",m:"任命，指定，约定"},
+{d:15,n:721,w:"controversy",f:18,p:"n.",m:"争论，争议"},
+{d:15,n:722,w:"norm",f:18,p:"n.",m:"标准，规范"},
+{d:15,n:723,w:"observation",f:18,p:"n.",m:"观察，观测，评论"},
+{d:15,n:724,w:"insight",f:18,p:"n.",m:"洞察力，见识"},
+{d:15,n:725,w:"authenticity",f:10,p:"n.",m:"真实性，确实性"},
+{d:15,n:726,w:"assign",f:18,p:"v.",m:"分配，指派"},
+{d:15,n:727,w:"resistant",f:16,p:"a.",m:"抵抗的，有抵抗力的"},
+{d:15,n:728,w:"offend",f:18,p:"v.",m:"冒犯，触怒"},
+{d:15,n:729,w:"currently",f:18,p:"ad.",m:"现时，目前"},
+{d:15,n:730,w:"treasure",f:18,p:"n.",m:"财宝，珍宝"},
+{d:15,n:731,w:"regard",f:18,p:"v.",m:"看待，认为，注视"},
+{d:15,n:732,w:"explanation",f:18,p:"n.",m:"解释，说明"},
+{d:15,n:733,w:"feedback",f:18,p:"n.",m:"反馈，反馈意见"},
+{d:15,n:734,w:"recognition",f:18,p:"n.",m:"认出，承认，赏识"},
+{d:15,n:735,w:"continental",f:18,p:"a.",m:"大陆的"},
+{d:15,n:736,w:"significant",f:18,p:"a.",m:"重要的，显著的"},
+{d:15,n:737,w:"environmental",f:18,p:"a.",m:"环境的，自然环境的"},
+{d:15,n:738,w:"resort",f:18,p:"n.",m:"度假胜地，求助"},
+{d:15,n:739,w:"scholar",f:18,p:"n.",m:"学者，奖学金获得者"},
+{d:15,n:740,w:"platform",f:18,p:"n.",m:"平台，站台，讲台"},
+{d:15,n:741,w:"improvement",f:18,p:"n.",m:"改进，改善"},
+{d:15,n:742,w:"investigation",f:18,p:"n.",m:"调查，研究"},
+{d:15,n:743,w:"representative",f:18,p:"n.",m:"代表；典型的"},
+{d:15,n:744,w:"independent",f:18,p:"a.",m:"独立的，自主的"},
+{d:15,n:745,w:"advocate",f:18,p:"v.",m:"提倡，主张，拥护"},
+{d:15,n:746,w:"feedback",f:18,p:"n.",m:"反馈"},
+{d:15,n:747,w:"resort",f:18,p:"n.",m:"胜地，凭借"},
+{d:15,n:748,w:"scholar",f:18,p:"n.",m:"学者"},
+{d:15,n:749,w:"platform",f:18,p:"n.",m:"平台，月台"},
+{d:15,n:750,w:"advocate",f:18,p:"v.",m:"提倡，拥护"},
+// ===== 第16天 751-800 =====
+{d:16,n:751,w:"label",f:18,p:"n.",m:"标签，标记"},
+{d:16,n:752,w:"recommendation",f:18,p:"n.",m:"推荐，建议"},
+{d:16,n:753,w:"opinion",f:18,p:"n.",m:"意见，看法"},
+{d:16,n:754,w:"destination",f:18,p:"n.",m:"目的地，终点"},
+{d:16,n:755,w:"intelligent",f:18,p:"a.",m:"聪明的，智能的"},
+{d:16,n:756,w:"calorie",f:18,p:"n.",m:"卡路里，热量"},
+{d:16,n:757,w:"pump",f:18,p:"n./v.",m:"泵；用泵输送，灌输"},
+{d:16,n:758,w:"accept",f:18,p:"v.",m:"接受，承认"},
+{d:16,n:759,w:"attitude",f:18,p:"n.",m:"态度，看法"},
+{d:16,n:760,w:"deeply",f:18,p:"ad.",m:"深深地，深刻地"},
+{d:16,n:761,w:"refugee",f:18,p:"n.",m:"难民，避难者"},
+{d:16,n:762,w:"via",f:18,p:"prep.",m:"经由，通过"},
+{d:16,n:763,w:"descent",f:18,p:"n.",m:"下降，血统，下倾"},
+{d:16,n:764,w:"sort",f:15,p:"n./v.",m:"种类；分类"},
+{d:16,n:765,w:"majority",f:18,p:"n.",m:"多数，大多数"},
+{d:16,n:766,w:"agreement",f:18,p:"n.",m:"协议，同意，一致"},
+{d:16,n:767,w:"norm",f:18,p:"n.",m:"标准，规范，常态"},
+{d:16,n:768,w:"insight",f:18,p:"n.",m:"洞察力，见识"},
+{d:16,n:769,w:"authenticity",f:10,p:"n.",m:"真实性，可靠性"},
+{d:16,n:770,w:"resistant",f:16,p:"a.",m:"抵抗的，抗…的"},
+{d:16,n:771,w:"observation",f:18,p:"n.",m:"观察，观测"},
+{d:16,n:772,w:"norm",f:18,p:"n.",m:"标准，规范"},
+{d:16,n:773,w:"crucial",f:18,p:"a.",m:"至关重要的"},
+{d:16,n:774,w:"insight",f:18,p:"n.",m:"洞察，见解"},
+{d:16,n:775,w:"authentic",f:10,p:"a.",m:"真正的，真实可靠的"},
+{d:16,n:776,w:"observation",f:18,p:"n.",m:"观察，观测"},
+{d:16,n:777,w:"resistant",f:18,p:"a.",m:"抵制的"},
+{d:16,n:778,w:"base",f:28,p:"n.",m:"基地，基础"},
+{d:16,n:779,w:"treasure",f:18,p:"n.",m:"财富，珍宝"},
+{d:16,n:780,w:"explanation",f:18,p:"n.",m:"解释，说明"},
+{d:16,n:781,w:"acquire",f:18,p:"v.",m:"获得，习得"},
+{d:16,n:782,w:"constant",f:18,p:"a.",m:"不断的，不变的，恒定的"},
+{d:16,n:783,w:"researcher",f:18,p:"n.",m:"研究者，调查者"},
+{d:16,n:784,w:"finding",f:18,p:"n.",m:"发现，调查结果"},
+{d:16,n:785,w:"author",f:14,p:"n.",m:"作者，作家"},
+{d:16,n:786,w:"settle",f:18,p:"v.",m:"安顿，解决，定居"},
+{d:16,n:787,w:"honest",f:10,p:"a.",m:"诚实的，老实的"},
+{d:16,n:788,w:"recognize",f:27,p:"v.",m:"认出，承认，识别"},
+{d:16,n:789,w:"constant",f:18,p:"a.",m:"恒定的，持续的"},
+{d:16,n:790,w:"researcher",f:18,p:"n.",m:"研究人员"},
+{d:16,n:791,w:"finding",f:18,p:"n.",m:"调查结果"},
+{d:16,n:792,w:"author",f:14,p:"n.",m:"作者"},
+{d:16,n:793,w:"settle",f:18,p:"v.",m:"定居，解决"},
+{d:16,n:794,w:"honest",f:10,p:"a.",m:"诚实的"},
+{d:16,n:795,w:"recognize",f:27,p:"v.",m:"识别，认可"},
+{d:16,n:796,w:"constant",f:18,p:"a.",m:"持续的"},
+{d:16,n:797,w:"acquire",f:18,p:"v.",m:"获取，习得"},
+{d:16,n:798,w:"base",f:28,p:"n.",m:"基础，根据地"},
+{d:16,n:799,w:"explanation",f:18,p:"n.",m:"说明，阐释"},
+{d:16,n:800,w:"recognize",f:27,p:"v.",m:"承认，认可"},
+// ===== 第17天 801-850 =====
+{d:17,n:801,w:"trouble",f:23,p:"n.",m:"问题，苦恼，麻烦"},
+{d:17,n:802,w:"transfer",f:18,p:"v.",m:"转移，转让，换乘"},
+{d:17,n:803,w:"depth",f:18,p:"n.",m:"深度，深处"},
+{d:17,n:804,w:"comfort",f:18,p:"n.",m:"舒适，安慰"},
+{d:17,n:805,w:"increasingly",f:18,p:"ad.",m:"越来越多地"},
+{d:17,n:806,w:"method",f:14,p:"n.",m:"方法，办法"},
+{d:17,n:807,w:"ignore",f:18,p:"v.",m:"忽视，不理睬"},
+{d:17,n:808,w:"conflict",f:18,p:"n.",m:"冲突，矛盾"},
+{d:17,n:809,w:"treatment",f:18,p:"n.",m:"治疗，对待，处理"},
+{d:17,n:810,w:"diversity",f:10,p:"n.",m:"多样性，差异"},
+{d:17,n:811,w:"collaborate",f:18,p:"v.",m:"合作，协作"},
+{d:17,n:812,w:"relevant",f:18,p:"a.",m:"相关的，有意义的"},
+{d:17,n:813,w:"relief",f:6,p:"n.",m:"解脱，宽慰，救济"},
+{d:17,n:814,w:"affair",f:18,p:"n.",m:"事情，事务，事件"},
+{d:17,n:815,w:"management",f:12,p:"n.",m:"管理，经营"},
+{d:17,n:816,w:"scale",f:18,p:"n.",m:"规模，等级，刻度"},
+{d:17,n:817,w:"explosion",f:18,p:"n.",m:"爆炸，激增"},
+{d:17,n:818,w:"spoil",f:16,p:"v.",m:"损坏，宠坏，变质"},
+{d:17,n:819,w:"belief",f:16,p:"n.",m:"信仰，信念"},
+{d:17,n:820,w:"possibility",f:18,p:"n.",m:"可能性，可能的事"},
+{d:17,n:821,w:"threat",f:18,p:"n.",m:"威胁，恐吓"},
+{d:17,n:822,w:"institution",f:18,p:"n.",m:"机构，社会公共机构，制度"},
+{d:17,n:823,w:"expectation",f:11,p:"n.",m:"期望，预期"},
+{d:17,n:824,w:"cope",f:12,p:"v.",m:"对付，应付，处理"},
+{d:17,n:825,w:"absence",f:18,p:"n.",m:"缺席，缺乏"},
+{d:17,n:826,w:"determine",f:18,p:"v.",m:"决定，确定，决心"},
+{d:17,n:827,w:"emphasis",f:18,p:"n.",m:"强调，重点"},
+{d:17,n:828,w:"request",f:10,p:"n./v.",m:"请求，要求"},
+{d:17,n:829,w:"application",f:18,p:"n.",m:"申请，应用，运用"},
+{d:17,n:830,w:"behave",f:18,p:"v.",m:"表现，举止"},
+{d:17,n:831,w:"focus",f:18,p:"v./n.",m:"集中，聚焦；焦点"},
+{d:17,n:832,w:"disappointing",f:18,p:"a.",m:"令人失望的"},
+{d:17,n:833,w:"emphasis",f:18,p:"n.",m:"强调，着重"},
+{d:17,n:834,w:"request",f:10,p:"n.",m:"要求，请求"},
+{d:17,n:835,w:"staff",f:18,p:"n.",m:"全体职员，员工"},
+{d:17,n:836,w:"hire",f:15,p:"v.",m:"租用，雇用"},
+{d:17,n:837,w:"complete",f:18,p:"v./a.",m:"完成；完整的"},
+{d:17,n:838,w:"health",f:18,p:"n.",m:"健康，健康状况"},
+{d:17,n:839,w:"sore",f:18,p:"a.",m:"使疼痛，疼痛的"},
+{d:17,n:840,w:"social",f:18,p:"a.",m:"社会的，社交的"},
+{d:17,n:841,w:"contrast",f:18,p:"n.",m:"对比，对照"},
+{d:17,n:842,w:"extent",f:18,p:"n.",m:"程度，范围"},
+{d:17,n:843,w:"creative",f:14,p:"a.",m:"创造性的，创作的"},
+{d:17,n:844,w:"complete",f:18,p:"a.",m:"完整的，彻底的"},
+{d:17,n:845,w:"health",f:18,p:"n.",m:"健康"},
+{d:17,n:846,w:"social",f:18,p:"a.",m:"社会的"},
+{d:17,n:847,w:"contrast",f:18,p:"n.",m:"对照，反差"},
+{d:17,n:848,w:"extent",f:18,p:"n.",m:"程度，限度"},
+{d:17,n:849,w:"creative",f:14,p:"a.",m:"有创意的"},
+{d:17,n:850,w:"focus",f:18,p:"v.",m:"聚焦，集中"},
+// ===== 第18天 851-900 =====
+{d:18,n:851,w:"beneficial",f:18,p:"a.",m:"有益的，有利的"},
+{d:18,n:852,w:"recall",f:18,p:"v.",m:"回忆，召回，撤销"},
+{d:18,n:853,w:"original",f:18,p:"a.",m:"最初的，原始的，原创的"},
+{d:18,n:854,w:"demand",f:18,p:"n./v.",m:"需求；要求，需要"},
+{d:18,n:855,w:"establish",f:18,p:"v.",m:"建立，确立，创办"},
+{d:18,n:856,w:"variety",f:29,p:"n.",m:"品种，多样化"},
+{d:18,n:857,w:"economic",f:18,p:"a.",m:"经济的，经济学的"},
+{d:18,n:858,w:"detail",f:18,p:"n.",m:"细节，详情"},
+{d:18,n:859,w:"peer",f:22,p:"n.",m:"同辈，同龄人"},
+{d:18,n:860,w:"entire",f:18,p:"a.",m:"全部的，整个的"},
+{d:18,n:861,w:"calorie",f:18,p:"n.",m:"卡路里，热量"},
+{d:18,n:862,w:"professor",f:9,p:"n.",m:"教授"},
+{d:18,n:863,w:"considerable",f:18,p:"a.",m:"相当大的，可观的"},
+{d:18,n:864,w:"assess",f:18,p:"v.",m:"评估，评定"},
+{d:18,n:865,w:"negative",f:18,p:"a.",m:"否定的，消极的，负的"},
+{d:18,n:866,w:"organization",f:15,p:"n.",m:"组织，机构"},
+{d:18,n:867,w:"proposal",f:18,p:"n.",m:"提议，建议，求婚"},
+{d:18,n:868,w:"connection",f:18,p:"n.",m:"连接，联系，关系"},
+{d:18,n:869,w:"solution",f:18,p:"n.",m:"解决办法，溶液"},
+{d:18,n:870,w:"occupation",f:18,p:"n.",m:"职业，占领"},
+{d:18,n:871,w:"extra",f:18,p:"a.",m:"额外的，外加的"},
+{d:18,n:872,w:"contain",f:10,p:"v.",m:"包含，容纳，控制"},
+{d:18,n:873,w:"determine",f:18,p:"v.",m:"决定，确定"},
+{d:18,n:874,w:"reveal",f:18,p:"v.",m:"揭示，透露"},
+{d:18,n:875,w:"smartphone",f:18,p:"n.",m:"智能手机"},
+{d:18,n:876,w:"glimpse",f:18,p:"n.",m:"一瞥，一看"},
+{d:18,n:877,w:"consumer",f:30,p:"n.",m:"消费者，顾客"},
+{d:18,n:878,w:"visual",f:18,p:"a.",m:"视觉的，看得见的"},
+{d:18,n:879,w:"motivation",f:13,p:"n.",m:"动力，积极性"},
+{d:18,n:880,w:"doubt",f:18,p:"n.",m:"怀疑，疑虑"},
+{d:18,n:881,w:"warn",f:18,p:"v.",m:"警告，告诫"},
+{d:18,n:882,w:"income",f:18,p:"n.",m:"收入，所得"},
+{d:18,n:883,w:"rarely",f:18,p:"ad.",m:"很少，难得"},
+{d:18,n:884,w:"amount",f:18,p:"n.",m:"数量，总额"},
+{d:18,n:885,w:"politics",f:18,p:"n.",m:"政治，政纲"},
+{d:18,n:886,w:"intend",f:13,p:"v.",m:"打算，想要"},
+{d:18,n:887,w:"shortage",f:18,p:"n.",m:"不足，短缺"},
+{d:18,n:888,w:"critical",f:18,p:"a.",m:"批评的，关键的"},
+{d:18,n:889,w:"limit",f:18,p:"n./v.",m:"限度；限制"},
+{d:18,n:890,w:"contain",f:18,p:"v.",m:"包含，容纳"},
+{d:18,n:891,w:"determine",f:18,p:"v.",m:"决心，决定"},
+{d:18,n:892,w:"consumer",f:30,p:"n.",m:"消费者"},
+{d:18,n:893,w:"motivation",f:13,p:"n.",m:"积极性，动机"},
+{d:18,n:894,w:"income",f:18,p:"n.",m:"所得，收入"},
+{d:18,n:895,w:"intend",f:13,p:"v.",m:"意图，打算"},
+{d:18,n:896,w:"shortage",f:18,p:"n.",m:"短缺，缺乏"},
+{d:18,n:897,w:"critical",f:18,p:"a.",m:"关键的，危急的"},
+{d:18,n:898,w:"limit",f:18,p:"n.",m:"限制，界限"},
+{d:18,n:899,w:"variety",f:29,p:"n.",m:"多样性，品种"},
+{d:18,n:900,w:"establish",f:18,p:"v.",m:"建立，设立"},
+// ===== 第19天 901-950 =====
+{d:19,n:901,w:"separate",f:17,p:"v./a.",m:"分开，分离；分开的，不同的"},
+{d:19,n:902,w:"population",f:34,p:"n.",m:"人口，人口数量"},
+{d:19,n:903,w:"launch",f:10,p:"v.",m:"发射，发动，推出"},
+{d:19,n:904,w:"limited",f:22,p:"a.",m:"有限的"},
+{d:19,n:905,w:"aid",f:18,p:"n./v.",m:"帮助，援助"},
+{d:19,n:906,w:"shorten",f:18,p:"v.",m:"缩短，减少"},
+{d:19,n:907,w:"awareness",f:18,p:"n.",m:"意识，认识"},
+{d:19,n:908,w:"enhance",f:18,p:"v.",m:"提高，增强，增进"},
+{d:19,n:909,w:"accomplishment",f:18,p:"n.",m:"成就，完成"},
+{d:19,n:910,w:"intention",f:18,p:"n.",m:"意图，目的"},
+{d:19,n:911,w:"psychologist",f:18,p:"n.",m:"心理学家"},
+{d:19,n:912,w:"progress",f:18,p:"n./v.",m:"进步，进展，前进"},
+{d:19,n:913,w:"carbon",f:18,p:"n.",m:"碳"},
+{d:19,n:914,w:"basis",f:18,p:"n.",m:"基础，要素"},
+{d:19,n:915,w:"wealth",f:18,p:"n.",m:"财富，大量"},
+{d:19,n:916,w:"associate",f:18,p:"v.",m:"联系，交往；同事"},
+{d:19,n:917,w:"balance",f:13,p:"n./v.",m:"平衡，余额"},
+{d:19,n:918,w:"pain",f:10,p:"n.",m:"疼痛，痛苦"},
+{d:19,n:919,w:"respond",f:18,p:"v.",m:"回答，回应，反应"},
+{d:19,n:920,w:"numerous",f:18,p:"a.",m:"众多的，许多的"},
+{d:19,n:921,w:"situation",f:18,p:"n.",m:"情况，状况"},
+{d:19,n:922,w:"capable",f:18,p:"a.",m:"有能力的，能干的"},
+{d:19,n:923,w:"score",f:18,p:"n./v.",m:"得分，分数"},
+{d:19,n:924,w:"due",f:18,p:"a.",m:"由于，预期的，到期的"},
+{d:19,n:925,w:"within",f:18,p:"prep.",m:"在…之内"},
+{d:19,n:926,w:"aspect",f:18,p:"n.",m:"方面，方位"},
+{d:19,n:927,w:"psychological",f:18,p:"a.",m:"心理的，精神的"},
+{d:19,n:928,w:"reality",f:18,p:"n.",m:"现实，真实，事实"},
+{d:19,n:929,w:"campaign",f:18,p:"n.",m:"运动，活动"},
+{d:19,n:930,w:"task",f:19,p:"n.",m:"任务，工作"},
+{d:19,n:931,w:"emotional",f:18,p:"a.",m:"情绪的，情感的"},
+{d:19,n:932,w:"obvious",f:18,p:"a.",m:"明显的，显然的"},
+{d:19,n:933,w:"moral",f:18,p:"a.",m:"道德的，精神上的"},
+{d:19,n:934,w:"unemployment",f:18,p:"n.",m:"失业，失业人数"},
+{d:19,n:935,w:"burden",f:18,p:"n.",m:"负担，负荷"},
+{d:19,n:936,w:"discipline",f:18,p:"n.",m:"纪律，学科"},
+{d:19,n:937,w:"clinical",f:18,p:"a.",m:"临床的，诊所的"},
+{d:19,n:938,w:"remove",f:18,p:"v.",m:"去除，移除，搬迁"},
+{d:19,n:939,w:"embarrassment",f:18,p:"n.",m:"窘迫，尴尬"},
+{d:19,n:940,w:"depend",f:18,p:"v.",m:"依靠，依赖，取决于"},
+{d:19,n:941,w:"failure",f:18,p:"n.",m:"失败，故障"},
+{d:19,n:942,w:"similar",f:33,p:"a.",m:"相似的，类似的"},
+{d:19,n:943,w:"distress",f:18,p:"n.",m:"苦恼，悲伤，危难"},
+{d:19,n:944,w:"tradition",f:18,p:"n.",m:"传统，惯例"},
+{d:19,n:945,w:"wonder",f:17,p:"v.",m:"想知道，纳闷；奇迹"},
+{d:19,n:946,w:"remove",f:18,p:"v.",m:"移除，消除"},
+{d:19,n:947,w:"depend",f:18,p:"v.",m:"依赖，取决于"},
+{d:19,n:948,w:"failure",f:18,p:"n.",m:"失败，衰竭"},
+{d:19,n:949,w:"tradition",f:18,p:"n.",m:"传统"},
+{d:19,n:950,w:"wonder",f:17,p:"v.",m:"惊奇，想知道"},
+// ===== 第20天 951-1000 =====
+{d:20,n:951,w:"mostly",f:18,p:"ad.",m:"大部分，通常"},
+{d:20,n:952,w:"suggest",f:18,p:"v.",m:"建议，暗示，表明"},
+{d:20,n:953,w:"personality",f:18,p:"n.",m:"个性，人格"},
+{d:20,n:954,w:"trade",f:18,p:"n.",m:"贸易，行业"},
+{d:20,n:955,w:"factor",f:18,p:"n.",m:"因素，要素，系数"},
+{d:20,n:956,w:"connect",f:24,p:"v.",m:"连接，联系"},
+{d:20,n:957,w:"career",f:18,p:"n.",m:"职业，生涯"},
+{d:20,n:958,w:"decline",f:37,p:"v.",m:"下降，衰退，谢绝"},
+{d:20,n:959,w:"construction",f:18,p:"n.",m:"建设，建造，结构"},
+{d:20,n:960,w:"employee",f:53,p:"n.",m:"雇员，员工"},
+{d:20,n:961,w:"feasible",f:18,p:"a.",m:"可行的，做得到的"},
+{d:20,n:962,w:"whether",f:18,p:"conj.",m:"是否，不论"},
+{d:20,n:963,w:"overwhelm",f:18,p:"v.",m:"压倒，制服，淹没"},
+{d:20,n:964,w:"rather",f:38,p:"ad.",m:"相当，宁可，更确切地"},
+{d:20,n:965,w:"natural",f:18,p:"a.",m:"自然的，天然的"},
+{d:20,n:966,w:"simply",f:38,p:"ad.",m:"仅仅；浅显地，简直"},
+{d:20,n:967,w:"relate",f:18,p:"v.",m:"涉及，联系，叙述"},
+{d:20,n:968,w:"drug",f:18,p:"n.",m:"药品，毒品"},
+{d:20,n:969,w:"attract",f:21,p:"v.",m:"吸引，引起"},
+{d:20,n:970,w:"safety",f:18,p:"n.",m:"安全，平安"},
+{d:20,n:971,w:"advantage",f:18,p:"n.",m:"优势，有利条件"},
+{d:20,n:972,w:"enormous",f:18,p:"a.",m:"巨大的，庞大的"},
+{d:20,n:973,w:"regular",f:18,p:"a.",m:"规则的，定期的，经常的"},
+{d:20,n:974,w:"vary",f:18,p:"v.",m:"变化，不同"},
+{d:20,n:975,w:"agent",f:18,p:"n.",m:"代理人，经纪人"},
+{d:20,n:976,w:"decade",f:18,p:"n.",m:"十年，十年期"},
+{d:20,n:977,w:"priority",f:18,p:"n.",m:"优先，优先权"},
+{d:20,n:978,w:"project",f:18,p:"n.",m:"项目，工程，课题"},
+{d:20,n:979,w:"scientific",f:18,p:"a.",m:"科学的，系统的"},
+{d:20,n:980,w:"self",f:18,p:"n.",m:"自我，自己"},
+{d:20,n:981,w:"technology",f:38,p:"n.",m:"科技，技术"},
+{d:20,n:982,w:"accord",f:18,p:"n./v.",m:"一致，符合，给予"},
+{d:20,n:983,w:"educational",f:18,p:"a.",m:"教育的，有教育意义的"},
+{d:20,n:984,w:"relationship",f:18,p:"n.",m:"关系，联系"},
+{d:20,n:985,w:"difficulty",f:18,p:"n.",m:"困难，难题"},
+{d:20,n:986,w:"appoint",f:18,p:"v.",m:"任命，约定，指定"},
+{d:20,n:987,w:"spot",f:18,p:"n./v.",m:"地点，斑点；发现，认出"},
+{d:20,n:988,w:"available",f:18,p:"a.",m:"可获得的，可用的"},
+{d:20,n:989,w:"associate",f:14,p:"v.",m:"联想，联系，交往"},
+{d:20,n:990,w:"exist",f:14,p:"v.",m:"存在，生存"},
+{d:20,n:991,w:"ensure",f:18,p:"v.",m:"确保，保证"},
+{d:20,n:992,w:"difference",f:18,p:"n.",m:"差别，差异"},
+{d:20,n:993,w:"exist",f:14,p:"v.",m:"存在，实存"},
+{d:20,n:994,w:"regardless",f:18,p:"ad.",m:"不管，不顾，无论如何"},
+{d:20,n:995,w:"global",f:18,p:"a.",m:"全球的，全面的"},
+{d:20,n:996,w:"community",f:62,p:"n.",m:"社区，社团"},
+{d:20,n:997,w:"increase",f:43,p:"v./n.",m:"增加，增长"},
+{d:20,n:998,w:"consider",f:43,p:"v.",m:"考虑，认为"},
+{d:20,n:999,w:"associate",f:14,p:"v.",m:"联系，交往"},
+{d:20,n:1000,w:"law",f:23,p:"n.",m:"法律，定律"},
+];
+
+</script>
+<script>
+(function(){
+  "use strict";
+  var state = { mode:"memory", day:"all", sort:"order", onlyDunno:false, hideMastered:false };
+  var KEY = "cet4_marks";
+  var marks = load();
+
+  function load(){ try{ return JSON.parse(localStorage.getItem(KEY))||{}; }catch(e){ return {}; } }
+  function save(){ localStorage.setItem(KEY, JSON.stringify(marks)); }
+  function esc(s){ return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
+  function hash(s){ var h=0; for(var i=0;i<s.length;i++){ h=(h*31+s.charCodeAt(i))%1000000; } return h; }
+
+  // 天数列表
+  function buildDays(){
+    var box = document.getElementById("dayList");
+    var html = '<button class="day-item on" data-day="all"><span class="dlabel">全部 1-1000</span></button>';
+    for(var d=1; d<=20; d++){
+      var s=(d-1)*50+1, e=d*50;
+      html += '<button class="day-item" data-day="'+d+'"><span class="dlabel">第'+d+'天</span><span class="dprog" id="dp'+d+'">0/50</span></button>';
+    }
+    box.innerHTML = html;
+  }
+  // 更新每天进度小标
+  function updateDayProgress(){
+    var cnt = {};
+    WORDS.forEach(function(x){ if(marks[x.w]==="know"){ cnt[x.d]=(cnt[x.d]||0)+1; } });
+    for(var d=1; d<=20; d++){
+      var el = document.getElementById("dp"+d); if(!el) continue;
+      var k = cnt[d]||0;
+      el.textContent = k+"/50";
+      el.closest(".day-item").classList.toggle("done", k===50);
+    }
+  }
+
+  function getList(){
+    var arr = WORDS.slice();
+    if(state.day!=="all"){ var d=+state.day; arr=arr.filter(function(x){return x.d===d;}); }
+    if(state.onlyDunno) arr=arr.filter(function(x){return marks[x.w]==="dunno";});
+    if(state.hideMastered) arr=arr.filter(function(x){return marks[x.w]!=="know";});
+    if(state.sort==="freq") arr.sort(function(a,b){return (b.f||0)-(a.f||0);});
+    else if(state.sort==="random") arr.sort(function(a,b){return hash(a.w+a.n)-hash(b.w+b.n);});
+    return arr;
+  }
+
+  function render(){
+    var list = getList();
+    var grid = document.getElementById("grid");
+    grid.className = "grid" + (state.mode==="recite" ? " recite" : "");
+    document.getElementById("reciteTip").style.display = state.mode==="recite" ? "" : "none";
+
+    if(!list.length){
+      grid.innerHTML = '<div class="empty">这个范围暂时没有单词<br>试试取消上方的筛选条件</div>';
+    } else {
+      var h = "";
+      for(var i=0;i<list.length;i++){
+        var x = list[i], mk = marks[x.w]||"";
+        var hi = (x.f||0)>=30 ? " hi" : "";
+        var freq = x.f ? ("考频"+x.f) : "基础";
+        h += '<div class="card '+mk+'" data-w="'+esc(x.w)+'">'
+          +   '<div class="row1"><span class="word">'+esc(x.w)+'</span><span class="freq'+hi+'">'+freq+'</span></div>'
+          +   '<div class="mean"><span class="pos">'+esc(x.p)+'</span>'+esc(x.m)+'</div>'
+          +   '<div class="marks">'
+          +     '<button class="mk know'+(mk==="know"?" on":"")+'" data-act="know">✓ 已掌握</button>'
+          +     '<button class="mk dunno'+(mk==="dunno"?" on":"")+'" data-act="dunno">✗ 不熟</button>'
+          +   '</div>'
+          + '</div>';
+      }
+      grid.innerHTML = h;
+    }
+    updateProgress(list);
+    updateDayProgress();
+  }
+
+  function updateProgress(list){
+    var total=list.length, known=0;
+    for(var i=0;i<list.length;i++){ if(marks[list[i].w]==="know") known++; }
+    var pct = total ? Math.round(known/total*100) : 0;
+    document.getElementById("barFill").style.width = pct+"%";
+    document.getElementById("progText").textContent = "已掌握 "+known+" / "+total+"（"+pct+"%）";
+    var gk=0; WORDS.forEach(function(x){ if(marks[x.w]==="know") gk++; });
+    document.getElementById("globalStat").textContent = "累计掌握 "+gk+" / "+WORDS.length;
+    document.getElementById("rangeTitle").textContent =
+      state.day==="all" ? "全部 1-1000 词" : ("第"+state.day+"天（"+(((+state.day)-1)*50+1)+"-"+((+state.day)*50)+"）");
+  }
+
+  // 事件
+  document.getElementById("modeSwitch").addEventListener("click",function(e){
+    var b=e.target.closest("button"); if(!b) return;
+    state.mode=b.dataset.mode;
+    [].forEach.call(this.children,function(c){c.classList.toggle("on",c===b);});
+    render();
+  });
+  document.getElementById("dayList").addEventListener("click",function(e){
+    var b=e.target.closest(".day-item"); if(!b) return;
+    state.day=b.dataset.day;
+    [].forEach.call(this.children,function(c){c.classList.toggle("on",c===b);});
+    render();
+    document.querySelector(".main").scrollTop=0;
+  });
+  document.getElementById("sortSel").addEventListener("change",function(){ state.sort=this.value; render(); });
+  document.getElementById("onlyDunno").addEventListener("change",function(){ state.onlyDunno=this.checked; render(); });
+  document.getElementById("hideMastered").addEventListener("change",function(){ state.hideMastered=this.checked; render(); });
+  document.getElementById("resetDay").addEventListener("click",function(){
+    if(!confirm("清除当前范围的掌握/不熟标记？")) return;
+    getList().forEach(function(x){ delete marks[x.w]; });
+    save(); render();
+  });
+  document.getElementById("menuBtn").addEventListener("click",function(){
+    document.getElementById("sidebar").classList.toggle("collapsed");
+  });
+
+  // 卡片：标记 / 翻牌
+  document.getElementById("grid").addEventListener("click",function(e){
+    var card=e.target.closest(".card"); if(!card) return;
+    var w=card.dataset.w;
+    var btn=e.target.closest(".mk");
+    if(btn){
+      var act=btn.dataset.act;
+      if(marks[w]===act) delete marks[w]; else marks[w]=act;
+      save();
+      // 局部更新，避免整页重排导致滚动跳动
+      card.className="card "+(marks[w]||"");
+      card.querySelector(".mk.know").classList.toggle("on",marks[w]==="know");
+      card.querySelector(".mk.dunno").classList.toggle("on",marks[w]==="dunno");
+      // 若开了筛选，掌握后该词可能要消失
+      if((state.onlyDunno||state.hideMastered)) render();
+      else { updateProgress(getList()); updateDayProgress(); }
+      return;
+    }
+    if(state.mode==="recite") card.classList.toggle("flip");
+  });
+
+  buildDays();
+  render();
+})();
+</script>
+</body>
+</html>
